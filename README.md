@@ -1,6 +1,6 @@
-# Somnium Engine
+# Kronos Engine
 
-> *Codename for the Kronos Engine — one engine, infinite timelines.*
+> *One engine, infinite timelines.*
 
 A deterministic, multi-scale counterfactual simulation engine. Plug in any world — Earth, Middle-earth, Agatha Christie's universe — and ask "what if?"
 
