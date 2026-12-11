@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { createWorld, run } from "../engine/world-engine.js";
 import { resetUniverseCounter } from "../engine/universe.js";
 import { createGeopoliticsSector } from "./geopolitics.js";
@@ -107,6 +107,20 @@ function buildWorld(seed: number = 42, patients = 45) {
 function hashState(state: HealthSurveillanceState): string {
   return JSON.stringify({ latest: state.latest, eventCounts: state.eventCounts });
 }
+
+// Deers Rock (since 2026-11-03, c9ffdd7) gates arrivals per minute: DR_ADMISSION_PROB defaults to 0.0033,
+// a rate tuned for 1440 ticks per day. This suite drives ticksPerDay: 10, so over 60 world ticks the gate
+// almost never opens and occupancy never reaches the 0.85 these plumbing tests need. Pin the always-admit
+// rate the tests were written against; it is restored afterwards so other suites see the default.
+let savedAdmissionProb: string | undefined;
+beforeAll(() => {
+  savedAdmissionProb = process.env.DR_ADMISSION_PROB;
+  process.env.DR_ADMISSION_PROB = "1";
+});
+afterAll(() => {
+  if (savedAdmissionProb === undefined) delete process.env.DR_ADMISSION_PROB;
+  else process.env.DR_ADMISSION_PROB = savedAdmissionProb;
+});
 
 beforeEach(() => {
   resetUniverseCounter();
