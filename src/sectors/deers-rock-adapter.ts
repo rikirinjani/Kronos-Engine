@@ -296,17 +296,27 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       const ticksPerDay = s.config.ticksPerDay ?? TICKS_PER_WORLD_TICK;
       let circuitTripped = s.circuitBreakerTripped;
 
+      // Deers Rock keeps each macro value until an event overwrites it, and the packet is rebuilt every
+      // world tick. Sending only non-baseline values would leave the last shock in place for the rest of
+      // the run, so a value the hospital still holds is also sent when the packet has returned to baseline.
+      const held = world.state as unknown as Record<string, unknown>;
+      const heldAdmission = (held._admissionMultiplier as number | undefined) ?? 1.0;
+      const heldStaff = (held._staffAvailabilityModifier as number | undefined) ?? 1.0;
+      const heldSupply = (held._supplyChainPressure as number | undefined) ?? 0;
+      const heldDisaster = held._activeMacroDisaster as string | undefined;
+
       for (let i = 0; i < ticksPerDay; i++) {
-        if (i === 0 && macroPacket.admissionMultiplier !== 1.0) {
+        if (i === 0 && (macroPacket.admissionMultiplier !== 1.0 || heldAdmission !== 1.0)) {
           world.queue.schedule("admission_surge", 0, { multiplier: macroPacket.admissionMultiplier });
         }
-        if (i === 0 && macroPacket.staffAvailabilityModifier < 1.0) {
+        if (i === 0 && (macroPacket.staffAvailabilityModifier < 1.0 || heldStaff !== 1.0)) {
           world.queue.schedule("staff_shortage", 0, { modifier: macroPacket.staffAvailabilityModifier });
         }
-        if (i === 0 && macroPacket.supplyChainPressure > 0) {
+        if (i === 0 && (macroPacket.supplyChainPressure > 0 || heldSupply > 0)) {
           world.queue.schedule("supply_chain_pressure", 0, { pressure: macroPacket.supplyChainPressure });
         }
-        if (i === 0 && macroPacket.activeDisasterType) {
+        if (i === 0 && (macroPacket.activeDisasterType || heldDisaster !== undefined)) {
+          // undefined clears the held disaster; an empty string would be read by Deers Rock as a set value
           world.queue.schedule("active_disaster", 0, { disasterType: macroPacket.activeDisasterType });
         }
         try {

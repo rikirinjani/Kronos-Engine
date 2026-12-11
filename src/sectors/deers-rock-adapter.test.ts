@@ -169,3 +169,70 @@ describe("ADAPTER_INVARIANTS", () => {
     expect(ADAPTER_INVARIANTS.INDEPENDENT_SEED).toContain("own RNG seed");
   });
 });
+
+describe("deersRockAdapter macro state lifecycle", () => {
+  const config = { id: "test-001", city: "TestCity", beds: 50, patients: 20, ticksPerDay: 10 };
+
+  function busWith(types: string[], tick: number) {
+    const bus = createEventBus();
+    for (const type of types) bus.publish({ type, source: "test", data: {}, tick });
+    return bus;
+  }
+
+  function macroState(s: DeersRockSectorState) {
+    const st = s.world.state as unknown as Record<string, unknown>;
+    return {
+      admission: st._admissionMultiplier as number,
+      staff: st._staffAvailabilityModifier as number,
+      supply: st._supplyChainPressure as number,
+      disaster: st._activeMacroDisaster as string | undefined,
+    };
+  }
+
+  function run(types: string[][]): DeersRockSectorState[] {
+    const sector = deersRockAdapter(config, 42);
+    let state = sector.init(42, {}) as DeersRockSectorState;
+    const out: DeersRockSectorState[] = [];
+    types.forEach((t, i) => {
+      const ctx = { tick: i + 1, rng: mulberry32(42), eventBus: busWith(t, i + 1) };
+      state = sector.tick(state, ctx) as DeersRockSectorState;
+      out.push(state);
+    });
+    return out;
+  }
+
+  const SHOCK = [CLIMATE_EVENTS.EXTREME_WEATHER, GEOPOLITICS_EVENTS.WAR_START];
+
+  it("delivers macro values to the hospital on the tick the events occur", () => {
+    const [t1] = run([SHOCK]);
+    const m = macroState(t1!);
+    expect(m.admission).toBeCloseTo(1.5);
+    expect(m.staff).toBeCloseTo(0.85);
+    expect(m.supply).toBeCloseTo(0.5);
+    expect(m.disaster).toBe("natural-disaster");
+  });
+
+  it("returns the hospital to baseline on the next tick when no macro events occur", () => {
+    const [, t2] = run([SHOCK, []]);
+    const m = macroState(t2!);
+    expect(m.admission).toBe(1.0);
+    expect(m.staff).toBe(1.0);
+    expect(m.supply).toBe(0);
+    expect(m.disaster).toBeUndefined();
+  });
+
+  it("stays elevated while events continue and returns to baseline once they stop", () => {
+    const [, t2, t3] = run([SHOCK, SHOCK, []]);
+    expect(macroState(t2!).admission).toBeCloseTo(1.5);
+    expect(macroState(t2!).disaster).toBe("natural-disaster");
+    expect(macroState(t3!).admission).toBe(1.0);
+    expect(macroState(t3!).disaster).toBeUndefined();
+  });
+
+  it("leaves a run with no macro events at baseline (fingerprint printed for before/after comparison)", () => {
+    const out = run([[], [], []]);
+    const m = macroState(out[2]!);
+    expect(m).toEqual({ admission: 1.0, staff: 1.0, supply: 0, disaster: undefined });
+    console.log("NO-EVENT-FINGERPRINT", JSON.stringify(out.map((s) => s.sentinelOutput)));
+  });
+});
