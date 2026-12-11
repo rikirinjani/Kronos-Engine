@@ -37,6 +37,8 @@ What is known: e5 compares full sector-state hashes, so this shows that B's and 
 - This is a property of the Deers Rock stack, not of the adapter change. It also makes the isolation claim ("untargeted sentinels unchanged") conditional: sentinels in one process are not fully independent, and Phase F's `allUntargetedSentinelsIdentical` being false in the committed run is probably the same effect (not tested on the September build).
 - Options: per-world counters in Deers Rock (touches its frozen determinism hash, so a Deers Rock owner decision; nothing started), or on the Kronos side run each sentinel in its own process, or exclude counter-derived IDs and the microbiology and blood-bank selections from the isolation hash.
 
+**Caveat: the e5 intervention is now one tick long.** `e5-isolation.ts` injects `supply_chain_pressure` 0.8 and `active_disaster` into sentinel A's Deers Rock queue once, before tick 1, over a 20-tick horizon. Before the adapter fix A held those values for the whole horizon. With the fix the adapter sees baseline in the packet on tick 2 while the hospital still holds the injected values, so it sends the resets and the intervention lasts one world tick. e5 can still pass (`aChanged` stays true), but in both fixed arms it tests a much shorter intervention than the committed run did, so the e5 verdicts are not like-for-like with the committed result. Found in the independent review of this branch (2026-12-12); confirmed against the source. To keep a sustained intervention in e5, inject on every tick or through a macro event the adapter itself sends.
+
 ### Phase F headline
 
 Criteria: supplyStress direction consistency (80% criterion), occupancy/ICU/mortality.
