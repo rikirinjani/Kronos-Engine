@@ -26,7 +26,16 @@ Raw outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/` (git-excluded local copy
 
 `pass` is **false at the Deers Rock default arrival rate in both adapter variants** (fixed and pre-fix): the untargeted sentinels B and C changed when only A was intervened (`bUnchanged`, `cUnchanged` false). At `DR_ADMISSION_PROB=1`, both variants pass; the committed e5 result also passes. So the failure follows the Deers Rock arrival-gate setting, not the adapter fix.
 
-What is known: e5 compares full sector-state hashes, so this shows that B's and C's state differs between runs, not which fields or why. What is not known: whether their sentinel outputs differ or only internal state, and the mechanism. A plausible but unchecked cause is state shared across Deers Rock instances in one process (module-level counters or similar) that an intervened instance advances. Note that Phase F's `allUntargetedSentinelsIdentical` is false in every arm, including the committed result, so isolation anomalies were already present in Phase F. Needs the Deers Rock session or a targeted diagnostic.
+What is known: e5 compares full sector-state hashes, so this shows that B's and C's state differs between runs, not which fields or why. What was not known from our hashes is explained in the next paragraph. Note that Phase F's `allUntargetedSentinelsIdentical` is false in every arm, including the committed result, so isolation anomalies were already present in Phase F. 
+
+**Cause (reported by the Deers Rock session, 2026-12-12; the source lines were spot-checked, the reproduction was not rerun here).** Deers Rock worlds in one process share module-level counters (scenario, patient, charge, microbiology, blood bank, dialysis, nutrition and others): `createWorld` resets them only at creation, after which every world advances the same counters. Some selections are computed from them: the microbiology specimen type is `list[orderCounter % 6]` (`microbiology.ts` line 79) and blood type and Rh use `unitCounter % 4` and `% 8` (`blood-bank.ts` lines 72-73). If the intervened sentinel A places a different number of orders, B's and C's specimen types shift, so their state differs in content as well as in counter-derived IDs. The arrival gate itself draws only from each world's own random stream, so it is not the leak.
+
+- At `DR_ADMISSION_PROB=1` B and C differed only in counter-derived IDs (for example a charge number off by the charges A issued); with digits masked they were identical.
+- At the default rate B and C also differed in content (specimen types from about micro order 9-10 on).
+- **Why only the default rate exposes it is unverified.** The Deers Rock session's guess: at `DR_ADMISSION_PROB=1` the injection does not change A's order count before B's, or lands on the same remainder.
+- Their reproduction stepped Deers Rock directly (3 worlds, seeds 42-44, 200 steps, events injected into A only), not through the Kronos adapter and not with the e5 hash; other seeds were not tried.
+- This is a property of the Deers Rock stack, not of the adapter change. It also makes the isolation claim ("untargeted sentinels unchanged") conditional: sentinels in one process are not fully independent, and Phase F's `allUntargetedSentinelsIdentical` being false in the committed run is probably the same effect (not tested on the September build).
+- Options: per-world counters in Deers Rock (touches its frozen determinism hash, so a Deers Rock owner decision; nothing started), or on the Kronos side run each sentinel in its own process, or exclude counter-derived IDs and the microbiology and blood-bank selections from the isolation hash.
 
 ### Phase F headline
 
@@ -56,7 +65,7 @@ Per-run records differ as designed: the held `activeMacroDisaster`/`activeDisast
 ## Not done
 
 - The September stack (KE `4d7e412`, DR `5884ba3`) was not rebuilt, so the committed files were not reproduced and the Deers Rock effect was not separated from other Kronos changes since September.
-- The e5 failure at the default rate is not diagnosed.
+- The e5 failure at the default rate has a reported cause (shared module-level counters) but our own e5 hash was not diffed field by field, and why the default rate exposes it is unverified.
 - The 0.17 versus 0.219 discrepancy inside the repo's own records is not resolved.
 - These producers are Deers Rock-backed; results are 5 seeds (42-46, plus 137 in the ablation), a conclusion-level comparison and not a new statistical test.
 - Independent verifier and Oracle escalation (REVIEW-PACKAGE.md) have not been done.
