@@ -11,7 +11,11 @@ import { deersRockAdapter } from "./deers-rock-adapter.js";
 import { createHealthSurveillanceSector } from "./health-surveillance.js";
 import type { HealthSurveillanceState } from "./health-surveillance.js";
 
-/** 48 patients in 50 beds = 96% initial occupancy → stays above 0.85 threshold */
+/**
+ * `beds` is not used by the adapter: Deers Rock always builds its fixed 131-bed layout, and `patients` is the size of
+ * the patient pool, not the number of inpatients. Occupancy starts at 0 and the pool grows as patients are admitted,
+ * so the 0.85 threshold is crossed by fill-up over 60 world ticks x 10 steps (about 600 steps), not at the start.
+ */
 const HOSPITAL_CONFIG = { id: "sentinel-001", city: "TestCity", beds: 50, patients: 45, ticksPerDay: 10 };
 
 const sampleConfigs: Record<string, Record<string, unknown>> = {
@@ -133,7 +137,7 @@ describe("health-surveillance", () => {
     const record = result.sectors.get("health-surveillance");
     expect(record).toBeDefined();
     const state = record!.state as HealthSurveillanceState;
-    // At 60 ticks with 45/50 patients, occupancy crosses 0.85 → health.pressure fires
+    // After 60 ticks (about 600 Deers Rock steps at the pinned always-admit rate) occupancy of the 131 beds passes 0.85 → health.pressure fires
     expect(state.eventCounts["health.pressure"] ?? 0).toBeGreaterThan(0);
     const entry = state.latest["sentinel-001"];
     expect(entry).toBeDefined();

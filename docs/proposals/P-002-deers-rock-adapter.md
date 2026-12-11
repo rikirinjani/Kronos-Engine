@@ -187,6 +187,8 @@ Deers Rock never sees the macro model. It receives parameters that look like "to
 
 ## Multiple Sentinel Instances
 
+> **Correction (2026-12-11):** the `beds` values in the example below have no effect. The adapter never reads `config.beds`; Deers Rock always builds its fixed 131-bed layout (`createWorld(patientCount, journalPath, seed)` takes no bed count), and `patients` is the size of the patient pool, not the number of inpatients (occupancy starts at 0). Hospitals differ only by seed and pool size. Measured: pools of 10, 45 and 133 all give 131 beds and 0 inpatients at start. The layout is the same on the Oct 9 and c9ffdd7 builds. Modelling hospitals of different sizes would need a ward-capacity argument on the Deers Rock side first (`createState` already accepts one, `createWorld` does not pass it).
+
 ```typescript
 sentinels: [
   deersRockAdapter({ id: "makassar-001", city: "Makassar", beds: 133, patients: 50 }),
