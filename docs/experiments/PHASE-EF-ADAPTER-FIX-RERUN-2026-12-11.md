@@ -64,6 +64,23 @@ Read-out: the 80% criterion is not met in any arm; ICU occupancy and mortality a
 
 Per-run records differ as designed: the held `activeMacroDisaster`/`activeDisaster`, `admissionMultiplier` and `supplyChainPressure` return to baseline after the shock (Phase F: 342 differing fields at default, 271 at prob1; ablation: 1254 and 994; e4: 51 and 24; e6 causal-trace baseline supplyStress 0.4985 to 0.5032). In the ablation the differing fields are only the Deers Rock-side ones (`activeDisaster`, `admissionMultiplier`, `supplyChainPressure`, `supplyStress`, plus `occupancyRate` at the default rate); the climate and economy fields that define the three-edge ablation (for example `gdpTotal`, `gdpDelta`, `weatherTotal`) do not differ, so the KE-side ablation results do not depend on the fix. The ablation was compared at field level, not re-analysed for edge conclusions.
 
+## P-004 and verify-facts (added 2026-12-12)
+
+Same five arms and the same Kaggle setup as above (Deers Rock `c9ffdd7` build; Kronos branch at `69272b5`). Producers: `run-dr-counterfactual` (30 seeds, 42-71), `p004-horizon` (h20 and h60), `scripts/verify-facts.ts`. Raw outputs in `kaggle-bench/kaggle-ci/rerun-2026-12-11/` (git-excluded).
+
+**Determinism.** The repeat arm matches on every summary and the horizon comparison; only per-run `capturedAt` timestamps differ.
+
+**Fix versus pre-fix adapter: no P-004 significance changes.** Across all 209/206 (default rate) and 202/198 (always-admit) metrics, no metric flips between significant and not significant. Headline counts are identical between adapter variants: 8 significant with 2 surviving FDR and Bonferroni at the default rate, and 6 significant with 0 survivors at `DR_ADMISSION_PROB=1`. The fix does change 16 metric records at each rate (effect sizes and a few metric names that appear or disappear: `_staffAvailabilityModifier` and `startTick` appear only with the fix, which is the reset behaviour being visible in the state).
+
+**Fix versus the committed P-004 claim (30 seeds, 6 uncorrected significant, 0 FDR, 0 Bonferroni).**
+- At the always-admit rate the counts reproduce: 6 significant, 0 FDR, 0 Bonferroni, with the same six metrics (`gdpGrowthRate`, `inflationRate`, `marketIndex`, `rdSpending` twice, `patents`).
+- At the Deers Rock default rate there are 8 significant and 2 survivors of both FDR and Bonferroni. The two extra metrics are `world.state._coderLearningState.outcomes.length` and its `lastTickState` twin: Deers Rock's learned-outcome count, an internal bookkeeping field (not one of the primary outcomes) that is not in the committed metric set. Mean difference -1.25 outcomes (Cohen's d -1.17, Bonferroni-adjusted p 0.032) with the fix; -1.44 (d -2.28, p about 2e-5) with the pre-fix adapter. Both clear Bonferroni. So the "0 Bonferroni survivors" statement does not hold on the current Deers Rock build at its default rate, with or without the fix; it is driven by the Deers Rock stack, not the adapter change. The committed claim is untouched, since it describes the September run.
+- Testable and degenerate counts also differ from the committed 106 and 93 (112 and 97 with the fix at the default rate), because the metric set differs.
+
+**verify-facts.** 13/13 pass with the fixed adapter in both rates and in the repeat. With the pre-fix adapter it passes 12/13: "Test suite: >= 175 tests passing" fails (343 tests, non-zero exit) because `verify-facts` runs the whole vitest suite and the two new persistence regression tests fail against the pre-fix adapter. No paper-claim check changed with the fix.
+
+**Not examined:** `npm run reproduce` (the combined gate) was not run, and the committed September P-004 files were not reproduced (same limit as above).
+
 ## Not done
 
 - The September stack (KE `4d7e412`, DR `5884ba3`) was not rebuilt, so the committed files were not reproduced and the Deers Rock effect was not separated from other Kronos changes since September.
