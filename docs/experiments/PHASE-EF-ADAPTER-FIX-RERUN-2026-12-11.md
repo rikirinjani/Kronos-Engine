@@ -83,6 +83,14 @@ Same five arms and the same Kaggle setup as above (Deers Rock `c9ffdd7` build; K
 
 **Not examined:** the committed September P-004 and Phase E/F files were not reproduced (same limit as above).
 
+## Mid-run rewind on the merged Deers Rock build (added 2026-12-12)
+
+Check script and outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/scripts/replay-check.ts` and `.../replay/` (git-excluded). Fresh worlds (seed 42, the five-sector era world), checkpoint at tick K in {10, 30, 60}, continue 10 ticks, compared with a straight run to K+10; at the default rate and `DR_ADMISSION_PROB=1`.
+
+- **`c9ffdd7`:** rewound equals straight in all six cases; two continuations from one rewind point differ (shared module-level counters).
+- **`60da711` (per-world counters), adapter unchanged:** rewound differs from straight in all six cases (counters restart at 0 on rebuild); two continuations from one rewind point are identical.
+- **`60da711` with the adapter now saving and restoring `World.counters`:** rewound equals straight in all six cases, record counts identical, repeated branches identical. Full suite 346/346 on both builds; the new regression test fails (345/346) on the merged build with the previous adapter. The reproduce, P-004, e5 and e6 results above were not rerun on this combination.
+
 ## Not done
 
 - The September stack (KE `4d7e412`, DR `5884ba3`) was not rebuilt, so the committed files were not reproduced and the Deers Rock effect was not separated from other Kronos changes since September.

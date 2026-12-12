@@ -96,9 +96,34 @@ Two commits were tested here, on Kaggle, with the branch source exported by `git
 Meaning for this review:
 - The e5 failure in section 7 item 5 is attributable to the shared counters, and the Deers Rock fix removes it through the real adapter and hash.
 - `744f803` builds and passes the 345-test suite with no Kronos code change, so adopting it is not blocked at build and unit-test level. That was not true of `f5c2e20`. Rewind and replay behaviour on `744f803` is not checked (section 6a, point 4).
-- **Open caveat on the Kronos side (reported by Deers Rock, not tested by us):** a world rebuilt without `counters` restarts its ID counters at 0 mid-run, so new charge or patient IDs can collide with existing ones. Our `reconstruct` and branch-fork paths do not copy counters, and no Kronos test exercises ID collisions, so the suite passing says nothing about this. Their note that a fork needs its own queue is already satisfied (reconstruct builds a fresh queue per rebuild).
+- **Open caveat on the Kronos side (reported by Deers Rock, not tested by us):** a world rebuilt without `counters` restarts its ID counters at 0 mid-run, so new charge or patient IDs can collide with existing ones. At the time of that test our `reconstruct` and branch-fork paths did not copy counters and no Kronos test exercised ID collisions; section 7b records the check that confirmed the effect and the follow-up change. Their note that a fork needs its own queue is already satisfied (reconstruct builds a fresh queue per rebuild).
 - The persistence fix in section 4 does not depend on this and was verified on the `c9ffdd7` build; its combination with the per-world-counters builds was run as described above (the 345-test pass and e5), with no separate lifecycle re-verification.
 - Raw outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/pwc-exp/` (`f5c2e20`) and `pwc2-exp/` (`744f803`), git-excluded.
+
+## 7b. Counters across rewind and fork: second adapter change (2026-12-12, unreviewed)
+
+**Finding.** A mid-run rewind check (script kept in `kaggle-bench/kaggle-ci/rerun-2026-12-11/scripts/replay-check.ts`; checkpoints at ticks 10, 30 and 60, continued 10 ticks, at the default arrival rate and `DR_ADMISSION_PROB=1`, run on Kaggle) found that the two Deers Rock builds behave oppositely:
+
+| Property | `c9ffdd7` (module-level counters) | `60da711` (per-world counters), adapter without this change |
+|---|---|---|
+| Rewind at tick K and continue equals running straight through | yes, all six | **no, all six** (for example tick 30, default rate: 805 charges and 114 patients straight, 813 and 108 rewound) |
+| Two branches continued from one rewind point are identical | **no** (the first advances the shared counters) | yes |
+
+On `60da711` the adapter's `reconstruct` builds a `World` without `counters`, so a rewound world restarts its counters at 0 and mints IDs that can collide with records already in the restored state. This confirms Deers Rock's caveat in section 7a. The cause was inferred from the fix below, not isolated separately.
+
+**Change (uncommitted at the time of writing).** `deers-rock-adapter.ts`: the snapshot gains an optional `counters` field (deep clone of `World.counters` when the Deers Rock build has one), and `reconstruct` puts a deep clone of it back on the rebuilt `World`. On builds without `World.counters` it does nothing.
+
+**Evidence (all Kaggle).**
+- Merged build `60da711`, with the change: full suite 346/346 (the 345 plus one new test), `tsc` clean; the mid-run check now shows rewound equals straight in all six cases, with identical record counts, and repeated branches identical.
+- Old build `c9ffdd7`, with the change: 346/346.
+- New test (`deersRockAdapter rewind from mid-run`): on the merged build with the adapter from the previous commit (override verified in the pack manifest) it fails, 345/346 (`expected 48 to be 49`); with the change it passes. That it passes on `c9ffdd7` without the change is inferred from the replay check, not run directly. An earlier attempt at this red run was invalid because the override did not apply in plain test mode; it is discarded.
+
+**Limits.**
+- It gives both properties only on Deers Rock builds that have `World.counters` (`744f803` and later, merged as `60da711`). The local Deers Rock `dist` is still `c9ffdd7`, where two branches from one rewind point still differ.
+- e5, e6, Phase F, P-004, `verify-facts` and `reproduce` were run on `c9ffdd7` or on branch commits with the old adapter. None was rerun on the merged build with this change, so no claim is made that those results hold there.
+- **Unreviewed.** The independent verifier pass (section 6) and the advisor consultation (section 6a) covered the persistence fix only. This is a second adapter change on the branch and needs its own review and the same L2, worktree and merge decisions.
+- **Coupling.** The adapter now reads a Deers Rock `World` field that is not exported from Deers Rock's index, and Deers Rock states that counters are deliberately not part of snapshots or journals (its journal restore creates fresh counters). An observation for the Oracle (question 9), not acted on.
+- The cast on the rebuilt `World` literal removes the `tsc` check that caught the missing field on `f5c2e20`.
 
 ## 8. Questions for the Oracle (decisions, not requests to re-do the work)
 
@@ -107,14 +132,15 @@ Meaning for this review:
 3. **Is the e5 one-tick behaviour acceptable,** or must the fix preserve the ability of an experiment to inject a sustained intervention directly (for example by marking directly injected values as externally owned)? The same question applies to any future experiment that injects into an adapter-driven world.
 4. **Boundary question:** is the owner's 2026-12-11 chat instruction sufficient authority for an adapter change given REVIEW-PACKAGE §0, or does this need an explicit boundary amendment? Likewise for the dated correction note in P-002.
 5. **What should happen to the frozen Phase E/F claims** that were produced under the persistence behaviour: annotate, rerun on the Kaggle bench under a new run id, or leave untouched with a pointer to the rerun note?
-6. **Interaction with the Deers Rock counter fix:** the Kronos adapter builds and passes against `744f803` unchanged, but its `reconstruct` and fork paths do not copy counters. Is that acceptable until Deers Rock merges, or must Kronos copy `counters` when forking (and add a test for ID collisions) before the Deers Rock change lands? Should the persistence fix be re-verified against the per-world-counters build once that is merged?
+6. **Interaction with the Deers Rock counter fix (partly answered by section 7b):** the Kronos adapter builds and passes against `744f803` unchanged, but its `reconstruct` and fork paths do not copy counters. Is that acceptable until Deers Rock merges, or must Kronos copy `counters` when forking (and add a test for ID collisions) before the Deers Rock change lands? Should the persistence fix be re-verified against the per-world-counters build once that is merged?
 7. **Adoption conditions:** what must hold before merge to `master` (L2, worktree-based re-verification of the branch, Deers Rock owner sign-off on the pinned arrival-rate test change, a merge of the DR dist provenance into the Kaggle pack manifest)?
 
 8. **Duration of a macro shock (P-002-level):** with the fix a shock lasts one world tick unless the publishing sector re-publishes (section 6a, point 1). Should a persistent condition (an ongoing war, a heatwave) be represented by re-publication each tick, by a duration carried in the packet, or by the adapter holding values for a fixed number of ticks? The persistence fix answers this by default and should not be adopted without that decision.
+9. **Counters across rewind (section 7b):** is it acceptable for the Kronos adapter to read and restore Deers Rock's `World.counters`, an unexported field Deers Rock says is deliberately outside snapshots, or should Deers Rock expose a supported snapshot and restore for it? Does this second adapter change need its own verifier pass before the persistence fix can proceed?
 
 ## 9. What is explicitly not claimed
 
-- No claim that the change is correct beyond the 345-test suite and the reading described above; no claim that the pre-fix behaviour was unintended by the original authors (it is the documented DR hold semantics meeting an adapter that never reset).
+- No claim that the change is correct beyond the 345-test suite (346 with the section 7b test) and the reading described above; no claim that the pre-fix behaviour was unintended by the original authors (it is the documented DR hold semantics meeting an adapter that never reset).
 - No claim about which Deers Rock build the frozen Phase E/F results used beyond the committed manifests.
 - No claim that Phase E/F conclusions are validated; only that they do not move on this variable.
 - No Oracle verdict exists, no L2 enablement happened, and the adapter change has not been re-verified in a separate git worktree.
