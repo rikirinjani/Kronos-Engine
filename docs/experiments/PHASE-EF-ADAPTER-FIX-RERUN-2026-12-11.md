@@ -91,6 +91,11 @@ Check script and outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/scripts/repla
 - **`60da711` (per-world counters), adapter unchanged:** rewound differs from straight in all six cases (counters restart at 0 on rebuild); two continuations from one rewind point are identical.
 - **`60da711` with the adapter now saving and restoring `World.counters`:** rewound equals straight in all six cases, record counts identical, repeated branches identical. Full suite 346/346 on both builds; the new regression test fails (345/346) on the merged build with the previous adapter. The reproduce, P-004, e5 and e6 results above were not rerun on this combination.
 
+**e5 and e6 on the merged build with the counters change (2026-12-12, Kaggle; Deers Rock `60da711` built from a source export, adapter at `fd92951`; arms: default rate, a repeat, `DR_ADMISSION_PROB=1`).**
+- **e5 isolation: PASS in all three arms** (A changed; B and C clean; world RNG isolated; non-Deers-Rock sectors clean). At the default rate this is the case that failed on `c9ffdd7` (B and C changed through the shared counters), so the isolation claim now holds at the default arrival rate too. The repeat gives identical per-sentinel hashes.
+- **e6 rewind: PRECONDITION P1-P3 PASS and all three verdicts PASS in all three arms** (baseline and intervention reproducible across two runs, intervention consumed). The repeat is hash-identical (`fc8022a0` / `26f11983` at the default rate; `3765910c` / `772ee521` at always-admit).
+- **Limits.** Only the logs were read: the per-arm result JSON downloads failed (Kaggle connection resets), so the full result files and the other producers (e4, Phase F, P-004) were not rerun on this combination. e6 only rewinds from tick 0; the mid-run case is the separate check above.
+
 ## Not done
 
 - The September stack (KE `4d7e412`, DR `5884ba3`) was not rebuilt, so the committed files were not reproduced and the Deers Rock effect was not separated from other Kronos changes since September.
