@@ -236,3 +236,44 @@ describe("deersRockAdapter macro state lifecycle", () => {
     console.log("NO-EVENT-FINGERPRINT", JSON.stringify(out.map((s) => s.sentinelOutput)));
   });
 });
+
+describe("deersRockAdapter rewind from mid-run", () => {
+  // A world rebuilt from a mid-run snapshot must continue exactly like an uninterrupted run. On Deers Rock
+  // builds with per-world counters (World.counters) the adapter has to carry those counters across the
+  // rebuild; otherwise they restart at 0 and mint IDs that collide with records already in the state.
+  // Builds that keep the counters in module-level globals make this pass either way.
+  it("continues a rewound world exactly like an uninterrupted run", async () => {
+    const { createWorld, run, restoreSnapshot, resetUniverseCounter } = await import("../engine/index.js");
+    const { createRewindPoint, rewindToSnapshot, resetRewindCounter, hashState } = await import("../timeline/index.js");
+    const previous = process.env.DR_ADMISSION_PROB;
+    process.env.DR_ADMISSION_PROB = "1"; // always admit, so the hospital state is non-trivial in a short run
+    try {
+      const sentinel = { id: "rewind-001", city: "TestCity", beds: 50, patients: 20, ticksPerDay: 10 };
+      const build = () => {
+        resetUniverseCounter();
+        resetRewindCounter();
+        const dr = deersRockAdapter({ ...sentinel }, 42);
+        return { dr, world: createWorld([dr], {}, { seed: 42 }) };
+      };
+      const hospital = (w: ReturnType<typeof createWorld>) =>
+        (w.sectors.get("deers-rock-rewind-001")!.state as DeersRockSectorState).world.state;
+
+      const straight = build();
+      const straightEnd = run(straight.world, 20);
+
+      const rewound = build();
+      const mid = run(rewound.world, 10);
+      const rp = createRewindPoint(mid, "runtime", { label: "mid" });
+      const continued = run(restoreSnapshot(rewindToSnapshot(rp), new Map([[rewound.dr.id, rewound.dr]])), 10);
+
+      const a = hospital(straightEnd);
+      const b = hospital(continued);
+      expect(b.patients.size).toBe(a.patients.size);
+      expect(b.encounters.size).toBe(a.encounters.size);
+      expect(hashState(b)).toBe(hashState(a));
+    } finally {
+      if (previous === undefined) delete process.env.DR_ADMISSION_PROB;
+      else process.env.DR_ADMISSION_PROB = previous;
+    }
+  });
+});

@@ -55,6 +55,11 @@ export interface DeersRockWorldSnapshot {
   lastTickState: HospitalState;
   circuitBreakerTripped: boolean;
   config: HospitalSentinelConfig;
+  /**
+   * Deers Rock's per-world ID/content counters (World.counters, Deers Rock 744f803 and later).
+   * Absent on Deers Rock builds that keep the counters in module-level globals.
+   */
+  counters?: Record<string, unknown>;
 }
 
 /**
@@ -200,6 +205,10 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
 
   // Moved to outer scope so tick() can access them for snapshot closure fix.
   // Previously these were inside init(), making them inaccessible from tick().
+  function heldCounters(w: World): Record<string, unknown> | undefined {
+    return (w as unknown as { counters?: Record<string, unknown> }).counters;
+  }
+
   function makeSnapshot(self: DeersRockSectorState): DeersRockWorldSnapshot {
     const w = self.world;
     const events = (w.queue as any).events as Array<{ id: string; type: string; scheduledTick: number; data: Record<string, unknown> }>;
@@ -219,6 +228,9 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       lastTickState: deepClone(self.lastTickState),
       circuitBreakerTripped: self.circuitBreakerTripped,
       config: self.config,
+      // Without this a rewound world restarts its ID counters at 0 and mints IDs that collide with
+      // records already in the restored state, so it no longer matches an uninterrupted run.
+      ...(heldCounters(w) ? { counters: deepClone(heldCounters(w)) } : {}),
     };
   }
 
@@ -243,7 +255,9 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       queue,
       handlers: self.world.handlers,
       journalPath: self.world.journalPath,
-    };
+      // Optional on the Deers Rock side; older builds have no such field and ignore it.
+      ...(snapshot.counters ? { counters: deepClone(snapshot.counters) } : {}),
+    } as World;
 
     const reconstructed: DeersRockSectorState = {
       _sectorId: "deers-rock",
