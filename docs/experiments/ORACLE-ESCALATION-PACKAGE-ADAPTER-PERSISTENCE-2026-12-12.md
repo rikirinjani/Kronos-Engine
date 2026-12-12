@@ -2,7 +2,7 @@
 
 **Status: prepared, not submitted. No verdict exists.** This file is a self-contained brief for a reviewer who has not seen the session that produced the change. It states what was done, what evidence exists, what is not established, and the questions where an independent decision is needed. It is not itself a gate pass.
 
-Prepared 2026-12-12. Branch `fix/adapter-macro-persistence` (remote `origin`, public repo `rikirinjani/Kronos-Engine`), base `2068cd1`, head `69272b5`. Nothing is merged to `master`.
+Prepared 2026-12-12; section 7a added the same day. Branch `fix/adapter-macro-persistence` (remote `origin`, public repo `rikirinjani/Kronos-Engine`), base `2068cd1`; the change itself is unchanged since `115573e` (later commits are tests and documentation). Nothing is merged to `master`.
 
 ## 1. Why an escalation
 
@@ -64,8 +64,27 @@ A separate model session reviewed `git diff 2068cd1..HEAD` read-only, without th
 2. **DR random scenario spawning resumes** once a macro disaster is cleared (while a disaster string is held, DR suppresses its own random scenarios, even when the string maps to no scenario).
 3. **Clearing a disaster does not end an already active DR scenario**; it only stops re-triggering.
 4. **Frozen Phase E/F artifacts were produced under the old behaviour** and were not regenerated (no authority to rewrite them).
-5. **DR isolation issue found, separate from the fix:** e5's `pass` is false at the DR default arrival rate in both adapter variants. The DR session reports that DR worlds in one process share module-level counters, and microbiology specimen and blood type are chosen by modulo of those counters, so an intervened sentinel shifts the others. Why only the default rate exposes it is unverified. Not addressed here.
+5. **DR isolation issue found, separate from the fix:** e5's `pass` is false at the DR default arrival rate in both adapter variants. The DR session reports that DR worlds in one process share module-level counters, and microbiology specimen and blood type are chosen by modulo of those counters, so an intervened sentinel shifts the others. Why only the default rate exposes it is unverified. Not addressed by this branch; see section 7a for the Deers Rock fix that was tested.
 6. **Bed count:** the adapter never reads `config.beds`; DR always builds a fixed 131-bed layout and `patients` is the pool size. Documented, not changed.
+
+## 7a. Deers Rock per-world-counters branch (tested 2026-12-12, not part of this change)
+
+The Deers Rock session reports a fix for the shared-counter isolation leak: branch `claude/per-world-counters-cb4575`, commit `f5c2e20` (origin; not merged to `epic-x-international`, an owner decision). Per them it moves about 20 module-level counters into a per-world object that `step()` makes current for the call; they report single-world output unchanged (E1 hash, finance golden hashes, 729 tests, `tsc` clean; worker-reported, not rerun by us).
+
+What was run here, on Kaggle, with the branch source exported by `git archive` and built on the kernel (the local Deers Rock checkout and dist were not touched), against the Kronos branch at `69272b5`:
+
+| Check | Result |
+|---|---|
+| e5-isolation, five arms (pre-fix and fixed adapter, default rate and `DR_ADMISSION_PROB=1`, repeat) | `pass: true` in all five; B and C unchanged. It failed at the default rate on the `c9ffdd7` build. |
+| Full Kronos suite | 345/345 pass |
+| Kronos `tsc` | **fails**: `deers-rock-adapter.ts(238,11)` TS2741, `counters` missing in the `World` built by the adapter's `reconstruct` |
+| Phase F `allUntargetedSentinelsIdentical` | still false; supplyStress and occupancy per seed unchanged. Not examined further. |
+
+Meaning for this review:
+- The e5 failure in section 7 item 5 is attributable to the shared counters, and the Deers Rock fix removes it through the real adapter and hash.
+- **Adopting that Deers Rock branch requires a Kronos adapter change** (create or copy `counters` in `reconstruct` and in branch-fork paths, or Deers Rock makes the field optional). Whether a world built without `counters` fails when stepped (`step()` calls `withCounters(world.counters, ...)`) is unverified: no Kronos test failed, but vitest does not typecheck and no covered path was shown to step such a world. The Deers Rock session was told on 2026-12-12 and asked to say before merging; no Kronos change has been made.
+- The persistence fix in section 4 does not depend on this and was verified on the `c9ffdd7` build; its combination with the per-world-counters build was only run as described above (no re-verification of the lifecycle tests beyond the 345-test pass).
+- Raw outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/pwc-exp/` (git-excluded).
 
 ## 8. Questions for the Oracle (decisions, not requests to re-do the work)
 
@@ -74,7 +93,8 @@ A separate model session reviewed `git diff 2068cd1..HEAD` read-only, without th
 3. **Is the e5 one-tick behaviour acceptable,** or must the fix preserve the ability of an experiment to inject a sustained intervention directly (for example by marking directly injected values as externally owned)? The same question applies to any future experiment that injects into an adapter-driven world.
 4. **Boundary question:** is the owner's 2026-12-11 chat instruction sufficient authority for an adapter change given REVIEW-PACKAGE §0, or does this need an explicit boundary amendment? Likewise for the dated correction note in P-002.
 5. **What should happen to the frozen Phase E/F claims** that were produced under the persistence behaviour: annotate, rerun on the Kaggle bench under a new run id, or leave untouched with a pointer to the rerun note?
-6. **Adoption conditions:** what must hold before merge to `master` (L2, worktree-based re-verification of the branch, Deers Rock owner sign-off on the pinned arrival-rate test change, a merge of the DR dist provenance into the Kaggle pack manifest)?
+6. **Interaction with the Deers Rock counter fix:** should the two changes be sequenced (Kronos adapter change for `counters` first or together), and does the persistence fix need re-verification against the per-world-counters build once that is merged on the Deers Rock side?
+7. **Adoption conditions:** what must hold before merge to `master` (L2, worktree-based re-verification of the branch, Deers Rock owner sign-off on the pinned arrival-rate test change, a merge of the DR dist provenance into the Kaggle pack manifest)?
 
 ## 9. What is explicitly not claimed
 
