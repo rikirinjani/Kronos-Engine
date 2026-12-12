@@ -79,7 +79,9 @@ Same five arms and the same Kaggle setup as above (Deers Rock `c9ffdd7` build; K
 
 **verify-facts.** 13/13 pass with the fixed adapter in both rates and in the repeat. With the pre-fix adapter it passes 12/13: "Test suite: >= 175 tests passing" fails (343 tests, non-zero exit) because `verify-facts` runs the whole vitest suite and the two new persistence regression tests fail against the pre-fix adapter. No paper-claim check changed with the fix.
 
-**Not examined:** `npm run reproduce` (the combined gate) was not run, and the committed September P-004 files were not reproduced (same limit as above).
+**Reproduce gate (`scripts/reproduce.ts`, run on Kaggle 2026-12-12 with the fixed adapter, Deers Rock `c9ffdd7`, default arrival rate): 5/5 deterministic gates pass, RESULT: REPRODUCIBLE.** Type-check clean; 345 tests in 39 files pass; `verify-facts` 13/13; the P-003 calibrated regeneration (seeds 42..71, in memory) matches the committed artifact on all 1233 metric paths within 1e-6 (19 significant, 1 FDR, 1 Bonferroni, 0 GDP); the sensitivity-sweep gate passes. The informational P-004 rerun gives 209 metrics, 8 significant (2 FDR, 2 Bonferroni), not the committed 212 metrics / 14 significant of the `p004-summary.json` artifact (a different file from the 30-seed one compared above); the script's own note that Deers Rock is unseeded is out of date, since repeats were identical here. Two kernel-side workarounds, neither changing the repository: the kernel copy got a 60 s vitest timeout (the repo has no vitest config, and Kaggle CPUs time out heavy suites at 5 s) and was made a throwaway git repository whose HEAD is the shipped tree, because `reproduce.ts` restores committed artifacts with git and, without a repository, deletes them (a first run failed the P-003 gate that way, from my setup and not from the code). Pre-fix adapter not run: the suite step fails by design against it.
+
+**Not examined:** the committed September P-004 and Phase E/F files were not reproduced (same limit as above).
 
 ## Not done
 
