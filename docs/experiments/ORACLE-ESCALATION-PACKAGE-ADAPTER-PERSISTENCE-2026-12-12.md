@@ -1,0 +1,97 @@
+# Oracle escalation package: Deers Rock adapter macro-state persistence fix
+
+**Status: prepared, not submitted. No verdict exists.** This file is a self-contained brief for a reviewer who has not seen the session that produced the change. It states what was done, what evidence exists, what is not established, and the questions where an independent decision is needed. It is not itself a gate pass.
+
+Prepared 2026-12-12. Branch `fix/adapter-macro-persistence` (remote `origin`, public repo `rikirinjani/Kronos-Engine`), base `2068cd1`, head `69272b5`. Nothing is merged to `master`.
+
+## 1. Why an escalation
+
+`kaggle-bench/REVIEW-PACKAGE.md` (§0, §4) says adoption of any patch to the adapter needs L2 enablement, a git worktree, an independent verifier and a mandatory Oracle escalation because the adapter is a public interface (Rule 11.1). The rule text for 11.1 and the identity of the Oracle were not available in the repository during this work; this package does not assume either. The independent-verifier step was done once (section 6); the Oracle step, L2 enablement and a worktree-based adoption were not.
+
+## 2. Disclosures about scope and authorization
+
+The same `REVIEW-PACKAGE.md` §0 (a handoff written for the 2026-10-09 batch) lists as not eligible or not authorized: `docs/proposals/P-002-deers-rock-adapter.md`, Phase F artifacts, "adapter / DR / threshold / severity changes", and "production coupling corrections". The present change touches the adapter and appends to P-002. It was made at the repository owner's explicit request in chat on 2026-12-11 ("Fix the adapter persistence issue"), and its commits were requested and pushed to a branch at the owner's instruction. Whether that chat authorization is sufficient for the frozen boundary, or whether the boundary needs a fresh decision, is for the owner and the Oracle; it is not decided here. Specific disclosures:
+
+- **P-002 edit:** one dated correction note was inserted above the multi-sentinel example. The original proposal text and the four open owner decisions (D1 to D4) were not edited or answered.
+- **Frozen evidence:** nothing under `experiment-results/` was written. The Phase E/F producers were rerun only inside a throwaway Kaggle copy; the committed frozen files are unchanged (`git status` clean).
+- **Not authorized and not done here:** changing thresholds, severities, `diagnosisWeightOverrides` (a dead field, not touched), the DR source, or any frozen artifact.
+
+## 3. The defect
+
+**Observed behaviour (pre-fix, `2068cd1`).** `deers-rock-adapter.ts` rebuilds a macro packet from the world events of each tick, but scheduled a Deers Rock (DR) event only when a packet value was non-baseline. DR stores each value (`_admissionMultiplier`, `_staffAvailabilityModifier`, `_supplyChainPressure`, `_activeMacroDisaster`) until another event overwrites it. So after any shock the hospital kept the last non-baseline value for the rest of the run, and a held `_activeMacroDisaster` also re-triggers a new scenario whenever the previous one ends.
+
+**Established by:** a red run on Kaggle (unfixed adapter, new tests): the two lifecycle tests failed with `expected 1.5 to be 1` on a tick with no events.
+
+## 4. The change (commit `115573e`, `src/sectors/deers-rock-adapter.ts` about lines 296 to 325)
+
+Before the per-DR-tick loop the adapter reads the held values from `world.state` and extends each send condition:
+
+```
+admission:  macro.admissionMultiplier !== 1.0   || heldAdmission !== 1.0
+staff:      macro.staffAvailabilityModifier < 1.0 || heldStaff !== 1.0
+supply:     macro.supplyChainPressure > 0         || heldSupply > 0
+disaster:   macro.activeDisasterType              || heldDisaster !== undefined
+```
+
+When the packet is baseline and the hospital still holds a non-baseline value, the event is sent with the baseline value (`multiplier: 1`, `modifier: 1`, `pressure: 0`, and `disasterType: undefined` for the disaster, which DR's handler stores as-is, i.e. clears). Every send of the old code is kept; the change only adds sends. Diff of the file against base: sha256 prefix `c8dffe2aa956cf51`. Tests: four added in `deers-rock-adapter.test.ts` under "deersRockAdapter macro state lifecycle" (lines about 173 to 245).
+
+## 5. Evidence
+
+All on Kaggle (Node 22 LTS, `tsc`, `vitest --testTimeout=60000`), tooling in `kaggle-bench/kaggle-ci/` (git-excluded; ask for it).
+
+| Run | Adapter | Deers Rock dist | Result |
+|---|---|---|---|
+| red | pre-fix + new tests | Oct 9 build | 343/345 pass; the 2 baseline-return tests fail as expected |
+| green | fixed | Oct 9 build | 345/345; no-event trajectory fingerprint equal to the red run (`8276477dac8fab53`) |
+| fixed | fixed | rebuilt `c9ffdd7` | 342/345; 3 `health-surveillance` tests fail |
+| unfixed | pre-fix | rebuilt `c9ffdd7` | 340/345; the same 3 fail plus the 2 baseline-return tests |
+| prob1 | fixed | rebuilt `c9ffdd7`, `DR_ADMISSION_PROB=1` | 345/345 |
+| final | fixed + test pin (`e280f80`) | rebuilt `c9ffdd7` | 345/345, `tsc` clean |
+
+The 3 failures on the rebuilt dist come from Deers Rock's per-minute arrival gate (`DR_ADMISSION_PROB`, default 0.0033), not from the adapter; `e280f80` pins `DR_ADMISSION_PROB=1` in that one suite. Rebuilt-dist provenance: `dist/BUILD-STAMP.txt` reads "built from c9ffdd7 2026-12-11T13:42:34+07:00". The Oct 9 dist had no stamp and no recorded commit.
+
+**What the tests do and do not show.** Only two of the four new tests fail before the fix and pass after. The delivery test and the no-event fingerprint test pass either way; the fingerprint test only logs a value (no assertion). The no-event equality was verified by comparing logs across Kaggle runs by hand, not by an automated check.
+
+**Phase E/F producer comparison** (`docs/experiments/PHASE-EF-ADAPTER-FIX-RERUN-2026-12-11.md`): five arms (fixed / pre-fix adapter times default / always-admit rate, plus a determinism repeat) on current code. Result: the Phase F conclusion (80% criterion not met, one seed moves supplyStress) does not depend on the fix; the ablation's climate and economy fields are identical across adapter variants; differences are confined to the Deers Rock-side values the fix is meant to change. The committed September files were not reproduced (their stack, KE `4d7e412` and DR `5884ba3`, was not rebuilt).
+
+## 6. Independent verifier pass (2026-12-12)
+
+A separate model session reviewed `git diff 2068cd1..HEAD` read-only, without the session's conclusions, and checked six areas: adapter send logic against DR's handlers and payload keys; event ordering within a tick; float and equality hazards; whether the new tests discriminate; the env-var pin; documentation claims. Findings: no correctness bug in the adapter change; a superset of the old sends was confirmed; the e5 caveat and the test-discrimination point in sections 5 and 7 were raised by it. It did not run any code and could not verify the measured counts (raw outputs are git-excluded). It was not independent of this model family, and it is not the Oracle.
+
+## 7. Known side effects and limits
+
+1. **e5-isolation intervention is now one tick long.** `e5-isolation.ts` injects `supply_chain_pressure` 0.8 and `active_disaster` into sentinel A once before tick 1; with the fix the adapter resets them on tick 2. e5 can still pass, but tests a much shorter intervention than the committed run.
+2. **DR random scenario spawning resumes** once a macro disaster is cleared (while a disaster string is held, DR suppresses its own random scenarios, even when the string maps to no scenario).
+3. **Clearing a disaster does not end an already active DR scenario**; it only stops re-triggering.
+4. **Frozen Phase E/F artifacts were produced under the old behaviour** and were not regenerated (no authority to rewrite them).
+5. **DR isolation issue found, separate from the fix:** e5's `pass` is false at the DR default arrival rate in both adapter variants. The DR session reports that DR worlds in one process share module-level counters, and microbiology specimen and blood type are chosen by modulo of those counters, so an intervened sentinel shifts the others. Why only the default rate exposes it is unverified. Not addressed here.
+6. **Bed count:** the adapter never reads `config.beds`; DR always builds a fixed 131-bed layout and `patients` is the pool size. Documented, not changed.
+
+## 8. Questions for the Oracle (decisions, not requests to re-do the work)
+
+1. **Is reading DR's underscore-prefixed state fields from the adapter acceptable on this public interface?** The fix casts `world.state` and reads `_admissionMultiplier`, `_staffAvailabilityModifier`, `_supplyChainPressure`, `_activeMacroDisaster`. The alternative is for the adapter to track what it last sent, which keeps it off DR internals but must be carried through snapshot and reconstruct and can drift from DR's real state (for example after a direct queue injection, or a thrown step that rolls state back). Which is the better contract, or should DR expose a public reset or read accessor?
+2. **Is "send baseline to clear" the right protocol,** including sending `disasterType: undefined` as a clear (it relies on DR's handler storing the payload as-is), versus a dedicated DR "clear macro state" event owned by DR?
+3. **Is the e5 one-tick behaviour acceptable,** or must the fix preserve the ability of an experiment to inject a sustained intervention directly (for example by marking directly injected values as externally owned)? The same question applies to any future experiment that injects into an adapter-driven world.
+4. **Boundary question:** is the owner's 2026-12-11 chat instruction sufficient authority for an adapter change given REVIEW-PACKAGE §0, or does this need an explicit boundary amendment? Likewise for the dated correction note in P-002.
+5. **What should happen to the frozen Phase E/F claims** that were produced under the persistence behaviour: annotate, rerun on the Kaggle bench under a new run id, or leave untouched with a pointer to the rerun note?
+6. **Adoption conditions:** what must hold before merge to `master` (L2, worktree-based re-verification of the branch, Deers Rock owner sign-off on the pinned arrival-rate test change, a merge of the DR dist provenance into the Kaggle pack manifest)?
+
+## 9. What is explicitly not claimed
+
+- No claim that the change is correct beyond the 345-test suite and the reading described above; no claim that the pre-fix behaviour was unintended by the original authors (it is the documented DR hold semantics meeting an adapter that never reset).
+- No claim about which Deers Rock build the frozen Phase E/F results used beyond the committed manifests.
+- No claim that Phase E/F conclusions are validated; only that they do not move on this variable.
+- No Oracle verdict exists, no L2 enablement happened, and the adapter change has not been re-verified in a separate git worktree.
+
+## 10. Where to look
+
+| Item | Path |
+|---|---|
+| The change | `src/sectors/deers-rock-adapter.ts` (commit `115573e`) |
+| New tests | `src/sectors/deers-rock-adapter.test.ts`, describe "macro state lifecycle" |
+| Test pin for the arrival gate | `src/sectors/health-surveillance.test.ts` (`e280f80`) |
+| Producer comparison | `docs/experiments/PHASE-EF-ADAPTER-FIX-RERUN-2026-12-11.md` |
+| DR answers and original finding | `docs/experiments/DR-ADAPTER-CONSUMPTION-NOTE-2026-12-11.md` |
+| Beds/patients correction | `docs/proposals/P-002-deers-rock-adapter.md` (dated note) |
+| Review rule | `kaggle-bench/REVIEW-PACKAGE.md` §0 and §4 (git-excluded local file) |
+| Raw rerun outputs | `kaggle-bench/kaggle-ci/rerun-2026-12-11/` (git-excluded, 9 MB) |
