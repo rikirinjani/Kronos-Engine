@@ -120,7 +120,7 @@ On `60da711` the adapter's `reconstruct` builds a `World` without `counters`, so
 
 **Limits.**
 - It gives both properties only on Deers Rock builds that have `World.counters` (`744f803` and later, merged as `60da711`). The local Deers Rock `dist` is still `c9ffdd7`, where two branches from one rewind point still differ.
-- e5, e6, Phase F, P-004, `verify-facts` and `reproduce` were run on `c9ffdd7` or on branch commits with the old adapter. None was rerun on the merged build with this change, so no claim is made that those results hold there.
+- e5, e6, e4, Phase F, the ablation, P-004, `verify-facts` and `reproduce` were later rerun on the merged build with this change (rerun note, last two sections): e5 passes at the default rate, `reproduce` passes 5/5, and P-004 reproduces the committed significant set with identical means on the 185 shared metrics (the two Bonferroni survivors seen on `c9ffdd7` are gone). The `DR_ADMISSION_PROB=1` arm of that run did not download, so only its exit codes are known.
 - **Unreviewed.** The independent verifier pass (section 6) and the advisor consultation (section 6a) covered the persistence fix only. This is a second adapter change on the branch and needs its own review and the same L2, worktree and merge decisions.
 - **Coupling.** The adapter now reads a Deers Rock `World` field that is not exported from Deers Rock's index, and Deers Rock states that counters are deliberately not part of snapshots or journals (its journal restore creates fresh counters). An observation for the Oracle (question 9), not acted on.
 - The cast on the rebuilt `World` literal removes the `tsc` check that caught the missing field on `f5c2e20`.
