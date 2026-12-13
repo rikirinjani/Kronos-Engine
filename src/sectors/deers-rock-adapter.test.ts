@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getHospitalSeed, deersRockAdapter, buildMacroPacket, createSentinels, ADAPTER_INVARIANTS } from "./deers-rock-adapter.js";
+import { getHospitalSeed, deersRockAdapter, buildMacroPacket, MAX_ADMISSION_MULTIPLIER, createSentinels, ADAPTER_INVARIANTS } from "./deers-rock-adapter.js";
 import type { DeersRockSectorState } from "./deers-rock-adapter.js";
 import { createEventBus } from "./event-bus.js";
 import type { RNG } from "./types.js";
@@ -55,6 +55,41 @@ describe("buildMacroPacket", () => {
     );
     expect(packet.staffAvailabilityModifier).toBe(0.85);
     expect(packet.admissionMultiplier).toBe(1.2);
+  });
+});
+
+describe("buildMacroPacket: wars stay active while they publish casualties", () => {
+  const casualties = (warId: string) => ({ type: GEOPOLITICS_EVENTS.WAR_CASUALTIES, data: { warId } });
+
+  it("applies the war effect on a casualties event alone (a war already running, no start event)", () => {
+    const packet = buildMacroPacket([casualties("W-1")], 5);
+    expect(packet.admissionMultiplier).toBeCloseTo(1.2);
+    expect(packet.staffAvailabilityModifier).toBe(0.85);
+    expect(packet.supplyChainPressure).toBeCloseTo(0.6); // 0.5 war floor + 0.1 casualties
+    expect(packet.diagnosisWeightOverrides["S00-T88"]).toBe(1.5);
+  });
+
+  it("counts each war once however many of its events arrive in the tick", () => {
+    const one = buildMacroPacket([{ type: GEOPOLITICS_EVENTS.WAR_START, data: { warId: "W-1" } }, casualties("W-1")], 5);
+    expect(one.admissionMultiplier).toBeCloseTo(1.2);
+  });
+
+  it("adds the admission effect per distinct war", () => {
+    const two = buildMacroPacket([casualties("W-1"), casualties("W-2")], 5);
+    expect(two.admissionMultiplier).toBeCloseTo(1.4);
+  });
+
+  it("caps the combined admission multiplier", () => {
+    const many = buildMacroPacket(
+      [casualties("W-1"), casualties("W-2"), casualties("W-3"), casualties("W-4"), { type: CLIMATE_EVENTS.EXTREME_WEATHER, data: { severity: 3 } }],
+      5,
+    );
+    expect(many.admissionMultiplier).toBe(MAX_ADMISSION_MULTIPLIER);
+  });
+
+  it("leaves extreme weather a single-tick impulse (no war events, no effect on the next tick)", () => {
+    expect(buildMacroPacket([{ type: CLIMATE_EVENTS.EXTREME_WEATHER, data: { severity: 3 } }], 5).admissionMultiplier).toBeCloseTo(1.3);
+    expect(buildMacroPacket([], 6).admissionMultiplier).toBe(1.0);
   });
 });
 
@@ -227,6 +262,16 @@ describe("deersRockAdapter macro state lifecycle", () => {
     expect(macroState(t2!).disaster).toBe("natural-disaster");
     expect(macroState(t3!).admission).toBe(1.0);
     expect(macroState(t3!).disaster).toBeUndefined();
+  });
+
+  it("holds the war effect while casualties events keep arriving and clears it when they stop", () => {
+    const WAR = [GEOPOLITICS_EVENTS.WAR_CASUALTIES];
+    const [t1, t2, t3] = run([WAR, WAR, []]);
+    expect(macroState(t1!).admission).toBeCloseTo(1.2);
+    expect(macroState(t2!).admission).toBeCloseTo(1.2);
+    expect(macroState(t2!).staff).toBeCloseTo(0.85);
+    expect(macroState(t3!).admission).toBe(1.0);
+    expect(macroState(t3!).staff).toBe(1.0);
   });
 
   it("leaves a run with no macro events at baseline (fingerprint printed for before/after comparison)", () => {

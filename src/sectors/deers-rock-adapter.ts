@@ -155,6 +155,13 @@ function extractSentinelOutput(world: World, config: HospitalSentinelConfig, wor
   };
 }
 
+/**
+ * Ceiling for the combined admission multiplier. Each active war adds 0.2 and extreme weather 0.3, so with
+ * several wars running at once the sum would otherwise grow without bound (the experiments see up to 7 wars
+ * at once over 60 ticks). 1.6 is a modelling choice made on 2026-12-12, not a figure taken from data.
+ */
+export const MAX_ADMISSION_MULTIPLIER = 1.6;
+
 export function buildMacroPacket(
   events: { type: string; data: Record<string, unknown> }[],
   worldTick: number,
@@ -164,6 +171,20 @@ export function buildMacroPacket(
   let supplyChainPressure = 0;
   let staffAvailabilityModifier = 1.0;
   let activeDisasterType: string | undefined;
+  // A war is "active" in a tick when the tick carries its start event or a casualties event. The geopolitics
+  // sector publishes a casualties event for every active war every tick, including wars that were already
+  // running when the run began (those never publish a start event), so the war effect lasts as long as the
+  // war without the adapter keeping any state of its own. Each distinct war counts once.
+  const activeWars = new Set<string>();
+  const applyWarEffect = (evt: { type: string; data: Record<string, unknown> }): void => {
+    const warKey = String(evt.data?.warId ?? evt.type);
+    if (activeWars.has(warKey)) return;
+    activeWars.add(warKey);
+    admissionMultiplier += 0.2;
+    staffAvailabilityModifier = Math.min(staffAvailabilityModifier, 0.85);
+    supplyChainPressure = Math.max(supplyChainPressure, 0.5);
+    diagnosisWeightOverrides["S00-T88"] = 1.5;
+  };
 
   for (const evt of events) {
     switch (evt.type) {
@@ -174,12 +195,10 @@ export function buildMacroPacket(
         diagnosisWeightOverrides["J00-J99"] = 1.3;
         break;
       case GEOPOLITICS_EVENTS.WAR_START:
-        admissionMultiplier += 0.2;
-        staffAvailabilityModifier = Math.min(staffAvailabilityModifier, 0.85);
-        supplyChainPressure = Math.max(supplyChainPressure, 0.5);
-        diagnosisWeightOverrides["S00-T88"] = 1.5;
+        applyWarEffect(evt);
         break;
       case GEOPOLITICS_EVENTS.WAR_CASUALTIES:
+        applyWarEffect(evt);
         supplyChainPressure = Math.min(1, supplyChainPressure + 0.1);
         break;
       case CLIMATE_EVENTS.TEMP_SHIFT:
@@ -190,7 +209,7 @@ export function buildMacroPacket(
 
   return {
     tick: worldTick,
-    admissionMultiplier,
+    admissionMultiplier: Math.min(admissionMultiplier, MAX_ADMISSION_MULTIPLIER),
     diagnosisWeightOverrides,
     supplyChainPressure: Math.min(1, supplyChainPressure),
     staffAvailabilityModifier,
