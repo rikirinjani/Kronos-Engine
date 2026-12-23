@@ -45,6 +45,8 @@ Kaggle, Deers Rock `60da711` (per-world counters), compared with the same produc
 - **P-004 (30 seeds, default rate):** 197 metrics, 6 significant (same set), 0 FDR, 0 Bonferroni, 110 testable. Six Deers Rock state fields differ in mean (admission multiplier, supply pressure, event counters), none significant. Horizon comparison: 20-tick metric count 198 to 197, 60-tick 310 to 302.
 - **Not done at the time:** `reproduce` (done later, see the last section) and the `DR_ADMISSION_PROB=1` outputs on this branch; no comparison against the frozen September files. The cap value was checked afterwards, see below.
 
+> **How to read every P-004 result in this note (added 2026-12-23).** The significant metrics are all world economy or technology fields (for example `nations.JPN.gdpGrowthRate`), which the adapter cannot change, so "same set" says nothing about the hospital. No hospital metric is significant in any of these runs, and in the runs checked each testable hospital metric rests on 2 of the 30 seeds. P-004 at these settings can hardly detect a hospital effect. The bed counts are the better evidence. See the last section.
+
 ## Cap sensitivity (2026-12-23)
 
 Same producers at the Deers Rock default arrival rate with the cap at 1.4, 1.6, 2.0 and none (one Kaggle run, adapter at `49550d3` with only the constant changed, Deers Rock `60da711`). Outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/cap-sensitivity/` (git-excluded). The 1.6 arm repeats the earlier P-004 and Phase F summaries exactly.
@@ -105,7 +107,7 @@ These fixes are on this branch only; `fix/adapter-macro-persistence` still has b
 
 ## Weather ends after one tick inside the hospital (2026-12-23)
 
-Owner decision: end weather after one tick. When a world tick carries no extreme weather and the hospital still holds the disaster value, the adapter resolves the scenario that value started (`endMacroScenario` in `src/sectors/deers-rock-adapter.ts`). Consecutive weather ticks keep one scenario running until the last of them. Patients already admitted stay and deaths stay counted.
+Owner decision: end weather after one tick. When a world tick carries no extreme weather and the hospital still holds the disaster value, the adapter resolves the scenario that value started (`endMacroScenario` in `src/sectors/deers-rock-adapter.ts`). Consecutive weather ticks keep a scenario running until the last of them; Deers Rock resolves each one after 120 hospital ticks and starts the next while weather continues, so at 1440 hospital ticks per world tick about 12 follow each other within one weather tick. Patients already admitted stay and deaths stay counted.
 
 The scenario is recognised by type `earthquake` and severity exactly 0.6, the fixed value Deers Rock uses for a macro disaster. Scenarios Deers Rock starts by itself draw a random severity and are left alone. If Deers Rock changes that constant the new tests fail.
 
@@ -147,3 +149,20 @@ Both at `874820c` with no uncommitted changes, Deers Rock `7408e50`, default arr
 | e4 direction-consistent | 15/15 | 15/15 | 15/15 | 15/15, no direction differs between caps |
 
 The earlier conclusion holds: no Phase F, P-004 or e4 conclusion depends on the cap, 1.6 gives the same bed counts as no cap on every tick of the 20-tick ablation, and 1.4 admits slightly fewer. The limit is also the same: only two of ten bed increases fall on a tick where the uncapped multiplier is above 1.6. At 60 ticks a few P-004 means do differ between 1.6 and the higher caps (for example infection-control cases), none of them significant.
+
+## Follow-up review and fixes (2026-12-23)
+
+A second independent reviewer (Opus, read-only) covered the review fixes (`ecd17d1`) and the weather change (`37d0bbf`). Verdict on both: approve with fixes, nothing blocking. The findings below were checked against the code and stored results.
+
+1. **Fixed: a failed step undid this tick's macro values.** When a Deers Rock step throws, the adapter rolls the hospital back to the start of the world tick, but the failed step had already taken the tick's macro events off the queue. On the tick after weather the old values came back and a new scenario started; during a weather tick the weather was lost. The adapter now sends the packet again after a rollback. If the last hospital tick of a world tick fails, that tick's values are still lost until the next world tick (read from the code, not tested).
+2. **Fixed: more bookkeeping counted as P-004 metrics.** `world.queue.counter` and the `_scenario.*` fields are now excluded too.
+3. **Documented, not changed: the scenario depends on `ticksPerDay`.** Deers Rock updates scenarios every 5th hospital tick, after admissions and deaths. At 10 hospital ticks per world tick the scenario acts on the second half of a weather tick only. At 5 (`run-heatmap.ts`) it starts on the last hospital tick and is ended before the next, so it has no effect; below 5 it often never starts. The adapter's own admission and supply values act in every case. This is read from the code, not run. The committed heatmap (`experiment-results/dr-counterfactual/heatmap.json`) dates from June 2026 and has not been regenerated with any of these adapter changes.
+4. **Minor, left as is:** the history entry of an ended scenario keeps its planned 120 ticks, so it does not show the shorter real duration. Nothing in Kronos Engine reads it.
+
+**Verification** (Kaggle; outputs in `rerun-2026-12-11/review2-fixes/`, git-excluded): three new tests for a failed step, a wider filter test, and the fork-twice test now rewinds in a tick with both war and weather. On the unfixed code the three new tests and the filter test fail. With the fixes 363/363 pass on Deers Rock `7408e50` and on the older local build (`c9ffdd7`). e5 and e6 values are unchanged. P-004 loses only the excluded fields: 211 to 196 metrics at 20 ticks (112 to 110 testable) and 301 to 286 at 60 ticks (152 to 139). Shared metrics are identical apart from `pAdjusted`. The runs used the uncommitted working tree on top of `7782d93`.
+
+**What P-004 can say about the hospital.** With bookkeeping removed, the only testable hospital fields at 20 ticks are the admission multiplier and the supply pressure, which are the adapter's own inputs. At 60 ticks they are supply pressure, supply stress, occupancy, hand-hygiene compliance and queue length, each resting on 2 of 30 seeds, none significant. P-004 therefore neither supports nor rules out a hospital response at these settings.
+
+Phase F, e4, the ablation, the cap check and `reproduce` have not been rerun with these fixes. The first four are not expected to change: sending the packet again does nothing unless a Deers Rock step throws, and the shared P-004 metrics are identical over 30 seeds at both horizons. These fixes have not been independently reviewed.
+
+The committed P-004 files were not regenerated. The 5-seed `p004-summary.json` and `p004-runs.json` still contain a field the filter now excludes; the committed 30-seed summary contains none. Separately, `p004-horizon.ts` counts hospital metrics by looking for `deers-rock` in the metric path, which no path contains, so its `drMetricCount` and `drUncorrectedSignificant` are always 0. That is not fixed here.
