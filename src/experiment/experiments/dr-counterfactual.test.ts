@@ -134,3 +134,12 @@ describe("P-004: DR Sentinel Counterfactual", () => {
     });
   });
 });
+
+describe("isBookkeepingPath", () => {
+  it("excludes the hospital's per-world ID counters but keeps hospital state", () => {
+    expect(isBookkeepingPath("world.counters.charge")).toBe(true);
+    expect(isBookkeepingPath("world.counters.rtPlan")).toBe(true);
+    expect(isBookkeepingPath("world.state._admissionMultiplier")).toBe(false);
+    expect(isBookkeepingPath("world.queue.counter")).toBe(false);
+  });
+});

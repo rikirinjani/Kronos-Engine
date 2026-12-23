@@ -261,20 +261,23 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
     }
 
     const queue = new EventQueue();
-    for (const evt of snapshot.events) {
+    for (const evt of deepClone(snapshot.events)) {
       (queue as any).events.push(evt);
     }
     (queue as any).counter = snapshot.eventCounter;
 
+    // EXP-001E: clone the canonical state so this branch never aliases (and thus
+    // mutates) the rewind point's stored snapshot across multiple branch forks.
+    const hospitalState = deepClone(snapshot.hospitalState);
+
     const world: World = {
       clock: restoredClock,
-      // EXP-001E: clone the canonical state so this branch never aliases (and thus
-      // mutates) the rewind point's stored snapshot across multiple branch forks.
-      state: deepClone(snapshot.hospitalState),
+      state: hospitalState,
       queue,
       handlers: self.world.handlers,
       journalPath: self.world.journalPath,
-      // Optional on the Deers Rock side; older builds have no such field and ignore it.
+      // Optional on the Deers Rock side. Older builds have no such field: they count in module-level
+      // globals, so on those builds two continuations of one rewind point still get different IDs.
       ...(snapshot.counters ? { counters: deepClone(snapshot.counters) } : {}),
     } as World;
 
@@ -282,7 +285,10 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       _sectorId: "deers-rock",
       config: snapshot.config,
       world,
-      lastTickState: snapshot.lastTickState,
+      // The state to fall back to when a Deers Rock step throws. In an uninterrupted run it is the same
+      // object as the hospital state at the end of a tick, so it must be here too: a separate copy would
+      // recover differently, and the snapshot's own object would let a branch mutate the rewind point.
+      lastTickState: hospitalState,
       sentinelOutput: deepClone(snapshot.sentinelOutput),
       circuitBreakerTripped: snapshot.circuitBreakerTripped,
       __snapshot() { return makeSnapshot(reconstructed); },

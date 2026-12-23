@@ -321,4 +321,106 @@ describe("deersRockAdapter rewind from mid-run", () => {
       else process.env.DR_ADMISSION_PROB = previous;
     }
   });
+
+  it("rebuilds without sharing mutable state with the snapshot", () => {
+    const dr = deersRockAdapter({ id: "alias-001", city: "TestCity", beds: 50, patients: 20, ticksPerDay: 10 }, 42);
+    const first = dr.init(42, {}) as DeersRockSectorState;
+    const state = dr.tick(first, { tick: 1, eventBus: createEventBus(), rng: mulberry32(42) } as never) as DeersRockSectorState;
+    const snap = state.__snapshot!() as { hospitalState: unknown; lastTickState: unknown; events: unknown[]; counters?: unknown };
+    const rebuilt = state.__reconstruct!(snap) as DeersRockSectorState;
+    expect(rebuilt.world.state).not.toBe(snap.hospitalState);
+    expect(rebuilt.lastTickState).not.toBe(snap.lastTickState);
+    // Same link as in an uninterrupted run
+    expect(state.lastTickState).toBe(state.world.state);
+    expect(rebuilt.lastTickState).toBe(rebuilt.world.state);
+    const queued = (rebuilt.world.queue as unknown as { events: unknown[] }).events;
+    expect(queued.length).toBe(snap.events.length);
+    expect(queued.length).toBeGreaterThan(0);
+    for (const evt of queued) expect(snap.events).not.toContain(evt);
+    if (snap.counters) {
+      const live = (rebuilt.world as unknown as { counters: unknown }).counters;
+      expect(live).toEqual(snap.counters);
+      expect(live).not.toBe(snap.counters);
+    }
+  });
+
+  // Two continuations of one rewind point, taken in the middle of a war, plus the original run. With
+  // `failOnce` a Deers Rock step throws on the first hospital tick after the rewind point, so the adapter
+  // falls back to lastTickState.
+  it.each([false, true])("gives equal continuations and leaves the rewind point intact (failOnce=%s)", async (failOnce) => {
+    const { createWorld, run, restoreSnapshot, resetUniverseCounter } = await import("../engine/index.js");
+    const { createRewindPoint, createInMemoryStore, resetRewindCounter, hashState } = await import("../timeline/index.js");
+    const previous = process.env.DR_ADMISSION_PROB;
+    process.env.DR_ADMISSION_PROB = "0.3"; // admissions continue on both sides of the rewind point
+    try {
+      resetUniverseCounter();
+      resetRewindCounter();
+      const war = {
+        id: "war-stub", name: "War stub", cadence: 1, events: [GEOPOLITICS_EVENTS.WAR_CASUALTIES], handlers: [],
+        init: () => ({ _sectorId: "war-stub" }),
+        tick: (state: unknown, ctx: { tick: number; eventBus: ReturnType<typeof createEventBus> }) => {
+          ctx.eventBus.publish({ type: GEOPOLITICS_EVENTS.WAR_CASUALTIES, source: "war-stub", data: { warId: "W1" }, tick: ctx.tick });
+          return state;
+        },
+      } as unknown as ReturnType<typeof deersRockAdapter>;
+      const dr = deersRockAdapter({ id: "fork-001", city: "TestCity", beds: 133, patients: 200, ticksPerDay: 10 }, 42);
+      const world = createWorld([war, dr], {}, { seed: 42 });
+      const live = (w: ReturnType<typeof createWorld>) => w.sectors.get(dr.id)!.state as DeersRockSectorState;
+
+      const rewindTick = 5;
+      let armed = false;
+      let failures = 0;
+      const start = live(world);
+      start.world = {
+        ...start.world,
+        handlers: [...start.world.handlers, (state, clock) => {
+          if (armed && clock.tick === rewindTick * 10 + 1) {
+            armed = false;
+            failures++;
+            throw new Error("injected step failure");
+          }
+          return state;
+        }],
+      };
+
+      const mid = run(world, rewindTick);
+      const heldAtRewind = live(mid).world.state as unknown as { _admissionMultiplier: number };
+      expect(heldAtRewind._admissionMultiplier).toBeCloseTo(1.2);
+
+      const store = createInMemoryStore();
+      const rp = createRewindPoint(mid, "runtime", { label: "mid-war" });
+      store.add(rp);
+      // Sector states are handed over uncloned, as forkBranch does
+      const fork = () => {
+        armed = failOnce;
+        return run(restoreSnapshot({
+          tick: rp.tick,
+          rngState: rp.rngState,
+          sectors: Object.entries(rp.sectorStates).map(([id, state]) => ({ id, state })),
+          universeId: rp.universeId,
+          sectorReconstructors: rp.sectorReconstructors,
+        }, new Map([[war.id, war], [dr.id, dr]])), 5);
+      };
+
+      const forkA = fork();
+      expect(store.verify(rp.id)).toBe(true);
+      const forkB = fork();
+      expect(store.verify(rp.id)).toBe(true);
+      armed = failOnce;
+      const original = run(mid, 5);
+      expect(failures).toBe(failOnce ? 3 : 0);
+
+      // Builds without per-world counters number records from module-level globals, so continuations differ
+      const counters = (w: ReturnType<typeof createWorld>) => (live(w).world as unknown as { counters?: unknown }).counters;
+      if (counters(original)) {
+        expect(counters(forkA)).toEqual(counters(original));
+        expect(counters(forkB)).toEqual(counters(original));
+        expect(hashState(live(forkA).world.state)).toBe(hashState(live(original).world.state));
+        expect(hashState(live(forkB).world.state)).toBe(hashState(live(original).world.state));
+      }
+    } finally {
+      if (previous === undefined) delete process.env.DR_ADMISSION_PROB;
+      else process.env.DR_ADMISSION_PROB = previous;
+    }
+  });
 });

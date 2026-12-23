@@ -33,11 +33,14 @@ interface EraState {
   globalState: GlobalState;
 }
 
-/** Bookkeeping fields that track the simulation clock, not intervention effects. */
+/**
+ * Bookkeeping fields that track the simulation clock, not intervention effects. The hospital's
+ * per-world ID counters (`world.counters.*`) are excluded for the same reason: they number records.
+ */
 export const BOOKKEEPING_PATHS = ["year", "tickCount"] as const;
 
 export function isBookkeepingPath(path: string): boolean {
-  return BOOKKEEPING_PATHS.includes(path as (typeof BOOKKEEPING_PATHS)[number]) || path.endsWith(".year") || path.endsWith(".tickCount");
+  return BOOKKEEPING_PATHS.includes(path as (typeof BOOKKEEPING_PATHS)[number]) || path.endsWith(".year") || path.endsWith(".tickCount") || path.startsWith("world.counters.");
 }
 
 export interface PrimaryOutcome {
