@@ -4,6 +4,21 @@
 
 Prepared 2026-12-12; section 7a added the same day. Branch `fix/adapter-macro-persistence` (remote `origin`, public repo `rikirinjani/Kronos-Engine`), base `2068cd1`; the change itself is unchanged since `115573e` (later commits are tests and documentation). Nothing is merged to `master`.
 
+> ## Status on 2026-12-23: read this first
+>
+> **Still prepared, not submitted. No Oracle verdict exists.** The scope has grown. The package was written for the persistence fix; it now covers every adapter change on `feat/adapter-active-war-effect` (code at `918ff70`), which contains all of `fix/adapter-macro-persistence` (`43dd1df`). Neither branch is merged. **Section 11 is the current summary**; sections 1 to 10 are kept as written on 2026-12-12, with these parts out of date:
+>
+> | Part | Now |
+> |---|---|
+> | Header: "the change itself is unchanged since `115573e`" | The adapter changed in five more commits, see 11.1 |
+> | 2: scope disclosures | Extended in 11.3 |
+> | 6a point 3 and 7b: P-004 comparisons as evidence | Weak evidence about the hospital, see 11.4 |
+> | 7 item 3: clearing a disaster does not end the scenario | It does now, for weather only |
+> | 7b: "uncommitted", "unreviewed" | Committed as `532fdfd`, reviewed 2026-12-23 |
+> | 8 question 8: shock duration | Decided by the owner: wars while active, weather one tick |
+> | 8 question 9, last part: does the counters change need a review | Done; the first part is still open |
+> | 9: 345 and 346 tests | 363 tests |
+
 ## 1. Why an escalation
 
 `kaggle-bench/REVIEW-PACKAGE.md` (§0, §4) says adoption of any patch to the adapter needs L2 enablement, a git worktree, an independent verifier and a mandatory Oracle escalation because the adapter is a public interface (Rule 11.1). The rule text for 11.1 and the identity of the Oracle were not available in the repository during this work; this package does not assume either. The independent-verifier step was done once (section 6); the Oracle step, L2 enablement and a worktree-based adoption were not.
@@ -157,3 +172,63 @@ On `60da711` the adapter's `reconstruct` builds a `World` without `counters`, so
 | Beds/patients correction | `docs/proposals/P-002-deers-rock-adapter.md` (dated note) |
 | Review rule | `kaggle-bench/REVIEW-PACKAGE.md` §0 and §4 (git-excluded local file) |
 | Raw rerun outputs | `kaggle-bench/kaggle-ci/rerun-2026-12-11/` (git-excluded, 9 MB) |
+
+## 11. Update of 2026-12-23: everything on the war-effect branch
+
+Details and numbers: [ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md](ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md). All runs are on Kaggle; raw outputs are git-excluded.
+
+### 11.1 The changes
+
+| Commit | Change | Basis | Tests on the old code, then the new | Reviewed by |
+|---|---|---|---|---|
+| `115573e` | Macro values return to baseline when events stop | Owner request | 2 fail, then pass | Independent verifier (section 6) |
+| `532fdfd` | Per-world counters survive rewind and fork | Owner request | 1 fails, then passes | Reviewer 1 |
+| `d35bca4` | A war acts on every tick it publishes a start or casualties event; combined admission multiplier capped at 1.6 | Owner decisions on duration, scope and having a cap. **The value 1.6 is the assistant's** | 6 new tests; no old-code run recorded | Reviewer 1 |
+| `ecd17d1` | Rebuilt worlds share no state with the rewind point; ID counters no longer count as P-004 metrics | Owner approved the fixes | 3 fail, then pass | Reviewer 2 |
+| `37d0bbf` | Weather ends after one world tick inside the hospital too | Owner decision. **The mechanism (editing `_scenario`) is the assistant's** | 2 fail, then pass | Reviewer 2 |
+| `918ff70` | Macro values are sent again after a failed Deers Rock step; event counter and scenario fields no longer count as P-004 metrics | Owner approved the fixes | 4 fail, then pass | **Not reviewed** |
+
+**State at `860ebf3`** (`918ff70` plus documentation), Deers Rock `7408e50`: `reproduce` 5/5 gates, REPRODUCIBLE; 363/363 tests; `verify-facts` 13/13; P-003 matches on all 1233 paths. The same 363 tests pass on the older local build `c9ffdd7`. Of the last commit's behaviour, P-004, e5 and e6 were rerun; Phase F, e4, the ablation and the cap check were last run before it.
+
+### 11.2 Reviews
+
+Reviewers 1 and 2 were separate read-only Opus sessions, briefed by the working session and from the same model family. Both gave "approve with fixes" on every commit they covered. Together they found the faults fixed in `ecd17d1` and `918ff70` and the weather aftermath that led to `37d0bbf`. They ran no code. Whether these reviews satisfy the independent-verifier step is not decided here.
+
+The advisor (section 6a) was also consulted during this work, including on this update. Those are consultations, not independent reviews, and not an Oracle verdict.
+
+### 11.3 Further disclosures
+
+- **Frozen boundary.** REVIEW-PACKAGE §0 lists "adapter / DR / threshold / severity changes" as not authorized. Section 2 says no thresholds or severities were changed; that no longer holds without qualification. The war duration rule, the 1.6 cap and the one-tick weather change how strongly and how long a shock acts. They rest on the owner's decisions in chat on 2026-12-12 and 2026-12-23. Whether that is enough is question 4, which now covers these too.
+- **Direct edit of hospital state.** To end the weather scenario the adapter rewrites Deers Rock's `_scenario` field. Everything else goes through a Deers Rock event. It recognises the scenario by type `earthquake` and severity exactly 0.6, a constant inside Deers Rock. Deers Rock has no event that ends a scenario.
+- **A number without data.** The 1.6 cap is a modelling choice. In the runs measured, bed counts at 1.6 equal those with no cap, and 1.4 admits slightly fewer patients. Only two bed increases per check fell on a tick above 1.6, so this is thin evidence.
+- **The adapter now has a duration rule for wars**, at the edge of P-002's "translates only" principle. The dated P-002 note was extended to say so.
+- **The P-004 metric family changed.** `isBookkeepingPath` leaves out more fields than when the committed files were made. The committed files were not regenerated; the 5-seed `p004-summary.json` and `p004-runs.json` still contain one field that is now excluded.
+- **e5's intervention shrank again.** e5 injects a disaster directly into sentinel A. The adapter now also ends the scenario that disaster starts, on the first tick from tick 2 without extreme weather, where it used to run for up to 12 world ticks (from the code; A's hashes changed with `37d0bbf`, as did B's and C's in both arms alike). e5 still passes. This adds to section 7 item 1 and question 3.
+
+### 11.4 Correction: what the P-004 comparisons show
+
+Sections 6a and 7b, and earlier summaries of this work, used "no P-004 metric flips" and "same significant set" as signs that the adapter changes are safe. That argument is weak:
+
+- The significant metrics on current builds are economy or technology fields the adapter cannot change.
+- The P-004 intervention changes extreme weather in only 2 of 30 seeds. On per-world-counter builds the hospital differs in 2 of 30 seeds, and where per-seed files were kept they are the same two. The other 28 seeds say nothing about the adapter.
+- On `c9ffdd7`, 17 further seeds show hospital differences without any weather change, which fits the shared-counter leak.
+
+The positive part: on `60da711` the hospital changes only in the seeds where the world's events diverge. In those two seeds both weather and wars differ, because one changed weather draw shifts the shared random stream, so this does not isolate a weather effect. The evidence for the adapter changes is the targeted tests, e5, e6, the mid-run rewind check, Phase F and the ablation bed counts, not P-004. Details are in the corrections at the end of the [rerun note](PHASE-EF-ADAPTER-FIX-RERUN-2026-12-11.md).
+
+### 11.5 Known limits
+
+1. **The weather scenario depends on `ticksPerDay`.** Deers Rock updates scenarios every 5th hospital tick. At 10 per world tick the scenario acts on the second half of a weather tick; at 5 (`run-heatmap.ts`) it has no effect. Read from the code, not run. The committed heatmap predates all these changes.
+2. If the last hospital tick of a world tick fails, that tick's macro values are lost until the next world tick (from the code, not tested).
+3. Two branches from one rewind point are identical only on Deers Rock builds with per-world counters. The repository's default local build, `c9ffdd7`, does not have them.
+4. Phase F still responds in one seed of five, below its 80% criterion.
+5. `fix/adapter-macro-persistence` alone lacks everything from `d35bca4` onwards, including the fix for the shared rewind state.
+
+### 11.6 Questions now
+
+Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 is answered by `532fdfd`; question 8 was decided by the owner. New:
+
+10. **Is the direct `_scenario` edit acceptable** on this interface, or should adoption wait for a Deers Rock event that ends a scenario?
+11. **Should an effect be allowed to depend on `ticksPerDay`** in this way, or should the adapter enforce a minimum?
+12. **What should be adopted:** the whole war-effect branch, or the fixes without the war, cap and weather decisions? The assistant recommends the whole branch, because the persistence branch alone still has the shared rewind state; fixes only would need a new branch.
+13. **Does `918ff70` need its own review** before adoption?
+14. **Is 1.6 acceptable as a documented choice,** or does it need a stronger test (more patients and hospital ticks) first?

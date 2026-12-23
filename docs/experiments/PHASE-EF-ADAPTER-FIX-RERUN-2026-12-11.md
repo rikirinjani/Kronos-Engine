@@ -1,5 +1,7 @@
 # Phase E/F producers rerun with and without the adapter persistence fix (2026-12-11)
 
+> **Read with the corrections of 2026-12-23 at the end.** They limit what the P-004 comparisons below show, and note which results have changed on the later branch. The original text is unchanged.
+
 **Question.** The frozen Phase E/F results were produced while the Deers Rock adapter kept the last non-baseline macro value for the rest of a run (commit `115573e`^ behaviour). Do the Phase E/F conclusions change with the fix?
 
 **Not the question.** Reproducing the frozen bytes. The frozen manifest pins KE `4d7e412` and DR `5884ba3` (September); the current stack differs in many Kronos commits, in Deers Rock (arrival gate, rng sub-streams, clinical-v3 seed breaks) and in the adapter. The September stack was not reconstructed, so nothing here proves or disproves the frozen files themselves. `experiment-results/` was not written to; the frozen files are unchanged.
@@ -113,3 +115,23 @@ Kaggle, Deers Rock `60da711` built from a source export, Kronos adapter at `faec
 - The 0.17 versus 0.219 discrepancy inside the repo's own records is not resolved.
 - These producers are Deers Rock-backed; results are 5 seeds (42-46, plus 137 in the ablation), a conclusion-level comparison and not a new statistical test.
 - Independent verifier and Oracle escalation (REVIEW-PACKAGE.md) have not been done.
+
+## Corrections (added 2026-12-23)
+
+The results above are left as written. These points change how they should be read. They come from the stored P-004 per-seed files of this note's runs and the committed files.
+
+**1. The P-004 comparisons are weak evidence about the adapter.** A P-004 metric's sample holds only the seeds in which that field differs between the two arms. The intervention (lower CO2, less emissions noise) changes the number of extreme weather events in only 2 of 30 seeds (43 and 51), in every run checked. In those two seeds the wars differ as well (checked on `60da711`), because a different weather draw shifts the world's shared random stream. The adapter listens to events, so in the other 28 seeds the intervention gives it nothing to pass on. The six significant metrics are world economy or technology fields the adapter cannot change, each with a sample of 2 seeds, so "same significant set" would hold whatever the adapter did. `docs/CLAIM-AUDIT-2026-09-07.md` (C6, C14) had already recorded both facts for the committed run.
+
+**2. What that means per section.**
+
+| Section | Seeds with any hospital change at 20 ticks | Reading |
+|---|---|---|
+| "P-004 and verify-facts", `c9ffdd7`, default rate, fixed adapter | 19 of 30 | 17 of these seeds have no weather change, so their hospital differences do not come from the intervention. This fits the explanation given above for the coder-learning metric (module-level counters shared between worlds); it was not tested separately. The two Bonferroni survivors, which are hospital fields, belong here. |
+| "All producers on the merged build", `60da711` | 2 of 30 (seeds 43 and 51) | The hospital changes in exactly the seeds where the world's events diverge, also at 60 ticks. The leak is gone, and the hospital responds to a different sequence of weather and war events; this does not isolate a weather effect. One hospital metric is testable at 20 ticks, on 2 seeds. |
+| Committed 30-seed files (September stack) | 30 of 30 | Every seed shows exactly the same hospital differences, whether or not its weather changed. The cause was not examined. They have zero variance and were never counted as testable or significant. |
+
+**3. "All 185 metric paths present in both have identical means"** is true, but 184 of them are not hospital fields. The one that is, ICU occupancy rate, is not testable in either file. The sentence shows that the Kronos side reproduces, not that the hospital side does.
+
+**4. What still stands.** The Phase F, e4, e5, e6, ablation, rewind and `reproduce` results do not rest on P-004.
+
+**5. Later changes.** This note covers the persistence and counters fixes only. The war effect, the cap, the one-tick weather and the review fixes are on `feat/adapter-active-war-effect` and in [ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md](ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md). Phase F `supplyStress` per seed is `[0, 0, 0, 0, 0.498]` there, not `[0, 0, 0, 0, 0.017]`; still one responding seed of five. Since "Not done" was written, read-only reviews by separate sessions of the same model family have covered every adapter change except the last commit, `918ff70`. Whether they satisfy the independent-verifier step of REVIEW-PACKAGE.md is not decided. The Oracle escalation has not happened.
