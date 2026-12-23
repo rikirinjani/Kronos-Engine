@@ -77,3 +77,11 @@ Run to give the multiplier more arrivals to act on. All 20 scripts exited 0; sam
 **This setting does not test the cap: the hospital runs out of patients** (inferred from bed counts and the admission code, not counted directly). The sentinel has 50 patients and 131 beds. With the gate always open Deers Rock admits at least 2 patients per hospital tick, so 49 to 52 beds are occupied by world tick 2 in all six ablation seeds, which is the whole patient list. The first war in the five Phase F seeds is at tick 5 or later. After that only newly generated patients can be admitted (occupancy grows by roughly 1 to 2 beds per world tick), and the minimum admission rate already takes them all.
 
 **Conclusion.** No Phase F, P-004 or e4 conclusion depends on the cap among 1.4, 1.6, 2.0 and none. In the runs measured, 1.6 behaves exactly like having no cap at all in bed counts, while 1.4 does reduce admissions slightly. With only two batches on ticks above 1.6, this is thin evidence about larger caps or longer runs, and it does not show that 1.6 is the right value. A stronger test needs more patients and more hospital ticks per world tick; that is a change of experiment design and has not been run.
+
+## Check against the newest Deers Rock (2026-12-23)
+
+Deers Rock `7408e50` (`epic-x-international` after PR #6, hospital layout and capacity scenarios) with this branch at `aa9048d`, one Kaggle run. Outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/dr-7408e50/` (git-excluded).
+
+- Both projects compile; full suite 352/352, which includes the mid-run rewind test and the war-rule tests.
+- e5 isolation and e6 rewind pass at the default arrival rate (twice) and with `DR_ADMISSION_PROB=1`. Every value matches the runs on `60da711`; only `createdAt` differs.
+- Not run on `7408e50`: Phase F, P-004, e4, the ablation, `reproduce`. All other results in this note are on `60da711`.
