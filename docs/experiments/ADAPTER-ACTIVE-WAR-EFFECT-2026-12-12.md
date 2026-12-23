@@ -13,7 +13,7 @@ After the persistence fix a shock reaches the hospital only in the world tick wh
 | How long should a war act on a hospital | While active: the war effect applies on every tick whose events include that war's start or a casualties event. |
 | Which wars reach a hospital | All wars (unchanged; the sentinel config has no nation). |
 | Extreme weather | One tick only (unchanged). Since 2026-12-23 also true inside the hospital: see the last section. |
-| Stacking | Cap the combined admission multiplier. The owner chose to cap but gave no number; **1.6 was picked by the assistant** and is exported as `MAX_ADMISSION_MULTIPLIER`. |
+| Stacking | Cap the combined admission multiplier. The owner chose to cap but gave no number; **1.6 was picked by the assistant** and is exported as `MAX_ADMISSION_MULTIPLIER`. The owner accepted it as a placeholder on 2026-12-23. |
 
 ## Change
 
@@ -189,3 +189,5 @@ If steps ever do fail, the better design is to restore the queue together with t
 **Filter.** The adapter's own inputs (`_admissionMultiplier`, `_supplyChainPressure`) are kept as P-004 metrics on purpose. `exp-001-stability.ts` uses the same filter, so new EXP-001 output leaves out the same fields. Four other Deers Rock counters that number records (for example bodies registered) are not excluded, because the records themselves are Maps, which the metric extraction (`diff-engine.ts`) skips. One of them, `_jrState.counter`, appears in the early P-004 runs on `c9ffdd7`; none appears in the runs on later builds.
 
 **Verification** (Kaggle; outputs in `rerun-2026-12-11/review3/`, git-excluded): eight new tests cover single and repeated failures during a war, a failure with nothing to send, every step failing, the known limits, and weather at 5 hospital ticks per world tick. 371/371 pass on Deers Rock `7408e50` and on `c9ffdd7`. They describe current behaviour and were not run against older code. Only comments changed in the adapter and the filter. All results of e4, e5, e6, Phase F, the ablation and P-004 at the default rate are identical to the earlier runs. The runs used the uncommitted working tree on top of `8d044ce`.
+
+`reproduce` on `80a0d68` (committed, no uncommitted changes, Deers Rock `7408e50`): 5/5 gates, REPRODUCIBLE. 371 tests, verify-facts 13/13, P-003 matches on 1233 paths, informational P-004 196 metrics, 6 significant, 0 after FDR or Bonferroni. A first attempt was discarded because Kaggle attached the previous upload; the recorded inputs of every stored run were then checked, and no other run was affected.

@@ -244,13 +244,15 @@ Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 
 | # | Condition | Status |
 |---|---|---|
 | 1 | Review `918ff70`, including whether resending after a failed step can fill the queue | Done 2026-12-23, see below |
-| 2 | The owner records, in their own words, the boundary amendment (question 4) and the cap value, 1.6 or another (question 14) | Open, owner |
+| 2 | The owner records, in their own words, the boundary amendment (question 4) and the cap value, 1.6 or another (question 14) | **Met** 2026-12-23, see below |
 | 3 | Adopt the whole war-effect branch; do not merge `fix/adapter-macro-persistence` alone | Open, owner |
-| 4 | If code changes after the review: `reproduce` from a clean tree at the final commit on `7408e50`, and the suite on `c9ffdd7` | Only comments and tests changed since the review; the suite passes on both builds (371 tests). `reproduce` on the final commit still to run |
+| 4 | If code changes after the review: `reproduce` from a clean tree at the final commit on `7408e50`, and the suite on `c9ffdd7` | Only comments and tests changed since the review; the suite passes on both builds (371 tests). `reproduce` on `80a0d68` with Deers Rock `7408e50`, no uncommitted changes: 5/5. **Met** as long as the code does not change again |
 
 **Queue point (checked by the working session, by reading).** The concern was that a step failing before it empties the queue would add up to four events on every retry. In Deers Rock `7408e50` and `c9ffdd7`, `step()` only advances the clock (plain arithmetic) before it takes all due events off the queue. So resent events are always taken off by the next attempt and do not pile up. No fix needed.
 
 **Review of `918ff70`.** A separate read-only Opus session, same model family, briefed by the working session. Verdict: approve with fixes, nothing blocking. It confirmed the queue point independently and found that recovery after a failed step is still incomplete: only the hospital state is restored, not the queue or the clock, and a failure late in a weather tick loses the scenario. A count over the main experiments on `7408e50` found 0 failed steps in 174,400, so this does not affect the results. The limits are recorded and partly pinned by tests, not fixed. Details: last section of [ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md](ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md). This also updates 11.1 (Phase F, e4 and the ablation have since been rerun with identical results), 11.5 item 2 and question 13.
+
+**Owner decision, 2026-12-23.** Asked in chat: "Do you authorize the war, cap and one-tick weather rules, with 1.6 as a placeholder cap?" The owner answered: "Yes, authorize both". The question had been explained as an explicit exception to the REVIEW-PACKAGE §0 rule that lists adapter changes as not authorized, and 1.6 as the assistant's number, not based on data. This answers question 4 for these rules and question 14. It does not cover L2, the worktree step or the merge.
 
 ### Answers
 
@@ -259,7 +261,7 @@ Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 
 | 1. Reading underscore-prefixed state | Accept. Safer than tracking what was sent, which drifts after a rollback or a direct injection |
 | 2. Sending baseline to clear | Accept as interim; the tests cover the `undefined` clear |
 | 3. e5's one-tick intervention | Accept for adoption. Do not cite it as equivalent to the committed e5; a sustained version is a new experiment |
-| 4. Boundary | Owner's decision |
+| 4. Boundary | Owner's decision; authorized 2026-12-23, see above |
 | 5. Frozen Phase E/F claims | Leave the files untouched, with pointers. Any rerun gets a new identity |
 | 7. Adoption conditions | The four above |
 | 9. Restoring `World.counters` | Accept as interim; rewind is wrong on current Deers Rock builds without it |
@@ -282,4 +284,4 @@ Rule 11.1; Deers Rock internals beyond the parts read for this work; the raw out
 
 ### Left to the owner
 
-Question 4, the cap value, L2, the worktree step, the merge, contacting Deers Rock, and whether to ask for a fresh, independent review.
+L2, the worktree step, the merge, contacting Deers Rock, and whether to ask for a fresh, independent review.
