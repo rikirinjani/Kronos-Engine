@@ -369,22 +369,26 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       if (heldDisaster !== undefined && !macroPacket.activeDisasterType) {
         world = { ...world, state: endMacroScenario(world.state) };
       }
+      // Where to resume when a step throws. It still holds last tick's macro values, and the failed step has
+      // already taken this tick's events off the queue, so the packet is sent again after a rollback.
       const fallbackState = world.state;
+      let sendPacket = true;
 
       for (let i = 0; i < ticksPerDay; i++) {
-        if (i === 0 && (macroPacket.admissionMultiplier !== 1.0 || heldAdmission !== 1.0)) {
+        if (sendPacket && (macroPacket.admissionMultiplier !== 1.0 || heldAdmission !== 1.0)) {
           world.queue.schedule("admission_surge", 0, { multiplier: macroPacket.admissionMultiplier });
         }
-        if (i === 0 && (macroPacket.staffAvailabilityModifier < 1.0 || heldStaff !== 1.0)) {
+        if (sendPacket && (macroPacket.staffAvailabilityModifier < 1.0 || heldStaff !== 1.0)) {
           world.queue.schedule("staff_shortage", 0, { modifier: macroPacket.staffAvailabilityModifier });
         }
-        if (i === 0 && (macroPacket.supplyChainPressure > 0 || heldSupply > 0)) {
+        if (sendPacket && (macroPacket.supplyChainPressure > 0 || heldSupply > 0)) {
           world.queue.schedule("supply_chain_pressure", 0, { pressure: macroPacket.supplyChainPressure });
         }
-        if (i === 0 && (macroPacket.activeDisasterType || heldDisaster !== undefined)) {
+        if (sendPacket && (macroPacket.activeDisasterType || heldDisaster !== undefined)) {
           // undefined clears the held disaster; an empty string would be read by Deers Rock as a set value
           world.queue.schedule("active_disaster", 0, { disasterType: macroPacket.activeDisasterType });
         }
+        sendPacket = false;
         try {
           world = step(world);
           circuitTripped = false;
@@ -397,6 +401,7 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
             tick: ctx.tick,
           });
           world = { ...world, state: fallbackState };
+          sendPacket = true;
         }
       }
 

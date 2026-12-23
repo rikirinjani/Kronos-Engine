@@ -296,6 +296,43 @@ describe("deersRockAdapter macro state lifecycle", () => {
       expect(scenarioOf(t3!).active).toBeNull();
     });
 
+    // A step that throws rolls the hospital back to the start of the world tick, after its macro events were
+    // taken off the queue. Hospital ticks 11 to 20 are world tick 2.
+    function runWithFailure(types: string[][], failAt: number) {
+      const sector = deersRockAdapter(config, 42);
+      let state = sector.init(42, {}) as DeersRockSectorState;
+      let failures = 0;
+      state.world = {
+        ...state.world,
+        handlers: [...state.world.handlers, (s, clock) => {
+          if (clock.tick === failAt && failures === 0) {
+            failures++;
+            throw new Error("injected step failure");
+          }
+          return s;
+        }],
+      };
+      types.forEach((t, i) => {
+        state = sector.tick(state, { tick: i + 1, rng: mulberry32(42), eventBus: busWith(t, i + 1) }) as DeersRockSectorState;
+      });
+      expect(failures).toBe(1);
+      return state;
+    }
+
+    it.each([11, 13])("does not bring the weather back when a step fails on the tick after it (hospital tick %i)", (failAt) => {
+      const state = runWithFailure([WEATHER, []], failAt);
+      expect(macroState(state)).toEqual({ admission: 1.0, staff: 1.0, supply: 0, disaster: undefined });
+      expect(scenarioOf(state).active).toBeNull();
+      expect(scenarioOf(state).history).toHaveLength(1);
+    });
+
+    it("keeps the weather when a step fails during the weather tick", () => {
+      const state = runWithFailure([[], WEATHER], 13);
+      expect(macroState(state).admission).toBeCloseTo(1.3);
+      expect(macroState(state).disaster).toBe("natural-disaster");
+      expect(scenarioOf(state).active).toMatchObject({ type: "earthquake", severity: 0.6 });
+    });
+
     it.each([
       { type: "pandemic", severity: 0.6 },
       { type: "earthquake", severity: 0.45 },
@@ -384,9 +421,9 @@ describe("deersRockAdapter rewind from mid-run", () => {
     }
   });
 
-  // Two continuations of one rewind point, taken in the middle of a war, plus the original run. With
-  // `failOnce` a Deers Rock step throws on the first hospital tick after the rewind point, so the adapter
-  // falls back to lastTickState.
+  // Two continuations of one rewind point, taken in the middle of a war and on a tick with extreme weather,
+  // plus the original run. With `failOnce` a Deers Rock step throws on the first hospital tick after the
+  // rewind point, so the adapter rolls back to the state it started the world tick with.
   it.each([false, true])("gives equal continuations and leaves the rewind point intact (failOnce=%s)", async (failOnce) => {
     const { createWorld, run, restoreSnapshot, resetUniverseCounter } = await import("../engine/index.js");
     const { createRewindPoint, createInMemoryStore, resetRewindCounter, hashState } = await import("../timeline/index.js");
@@ -400,6 +437,7 @@ describe("deersRockAdapter rewind from mid-run", () => {
         init: () => ({ _sectorId: "war-stub" }),
         tick: (state: unknown, ctx: { tick: number; eventBus: ReturnType<typeof createEventBus> }) => {
           ctx.eventBus.publish({ type: GEOPOLITICS_EVENTS.WAR_CASUALTIES, source: "war-stub", data: { warId: "W1" }, tick: ctx.tick });
+          if (ctx.tick === 5) ctx.eventBus.publish({ type: CLIMATE_EVENTS.EXTREME_WEATHER, source: "war-stub", data: {}, tick: ctx.tick });
           return state;
         },
       } as unknown as ReturnType<typeof deersRockAdapter>;
@@ -424,8 +462,10 @@ describe("deersRockAdapter rewind from mid-run", () => {
       };
 
       const mid = run(world, rewindTick);
-      const heldAtRewind = live(mid).world.state as unknown as { _admissionMultiplier: number };
-      expect(heldAtRewind._admissionMultiplier).toBeCloseTo(1.2);
+      type Held = { _admissionMultiplier: number; _scenario: { active: unknown } };
+      const heldAtRewind = live(mid).world.state as unknown as Held;
+      expect(heldAtRewind._admissionMultiplier).toBeCloseTo(1.5);
+      expect(heldAtRewind._scenario.active).not.toBeNull();
 
       const store = createInMemoryStore();
       const rp = createRewindPoint(mid, "runtime", { label: "mid-war" });
@@ -449,6 +489,11 @@ describe("deersRockAdapter rewind from mid-run", () => {
       armed = failOnce;
       const original = run(mid, 5);
       expect(failures).toBe(failOnce ? 3 : 0);
+      for (const end of [forkA, forkB, original]) {
+        const held = live(end).world.state as unknown as Held;
+        expect(held._admissionMultiplier).toBeCloseTo(1.2);
+        expect(held._scenario.active).toBeNull();
+      }
 
       // Builds without per-world counters number records from module-level globals, so continuations differ
       const counters = (w: ReturnType<typeof createWorld>) => (live(w).world as unknown as { counters?: unknown }).counters;

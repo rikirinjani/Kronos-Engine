@@ -136,10 +136,14 @@ describe("P-004: DR Sentinel Counterfactual", () => {
 });
 
 describe("isBookkeepingPath", () => {
-  it("excludes the hospital's per-world ID counters but keeps hospital state", () => {
+  it("excludes counters and scenario fields but keeps hospital state", () => {
     expect(isBookkeepingPath("world.counters.charge")).toBe(true);
     expect(isBookkeepingPath("world.counters.rtPlan")).toBe(true);
     expect(isBookkeepingPath("world.state._admissionMultiplier")).toBe(false);
-    expect(isBookkeepingPath("world.queue.counter")).toBe(false);
+    expect(isBookkeepingPath("world.queue.counter")).toBe(true);
+    expect(isBookkeepingPath("world.state._scenario.active.startTick")).toBe(true);
+    expect(isBookkeepingPath("lastTickState._scenario.history.length")).toBe(true);
+    expect(isBookkeepingPath("world.queue.events.length")).toBe(false);
+    expect(isBookkeepingPath("sentinelOutput.occupancyRate")).toBe(false);
   });
 });

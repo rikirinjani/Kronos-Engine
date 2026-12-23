@@ -34,13 +34,16 @@ interface EraState {
 }
 
 /**
- * Bookkeeping fields that track the simulation clock, not intervention effects. The hospital's
- * per-world ID counters (`world.counters.*`) are excluded for the same reason: they number records.
+ * Bookkeeping fields that track the simulation clock, not intervention effects. Excluded for the same
+ * reason: the hospital's per-world ID counters (`world.counters.*`) and event counter, which number
+ * records, and the fields describing the active scenario (start tick, duration, severity, ...), which
+ * describe the shock and not the hospital's response to it.
  */
 export const BOOKKEEPING_PATHS = ["year", "tickCount"] as const;
 
 export function isBookkeepingPath(path: string): boolean {
-  return BOOKKEEPING_PATHS.includes(path as (typeof BOOKKEEPING_PATHS)[number]) || path.endsWith(".year") || path.endsWith(".tickCount") || path.startsWith("world.counters.");
+  return BOOKKEEPING_PATHS.includes(path as (typeof BOOKKEEPING_PATHS)[number]) || path.endsWith(".year") || path.endsWith(".tickCount") || path.startsWith("world.counters.") ||
+    path === "world.queue.counter" || /^(world\.state|lastTickState)\._scenario\./.test(path);
 }
 
 export interface PrimaryOutcome {
