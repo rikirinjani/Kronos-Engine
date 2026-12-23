@@ -1,6 +1,6 @@
 # Adapter: war effect lasts while the war is active (2026-12-12)
 
-Branch `feat/adapter-active-war-effect`, started from `fix/adapter-macro-persistence` (whose persistence fix and counters change it includes). Not merged. Status: implemented and verified as listed under Results; uncommitted until the owner approves.
+Branch `feat/adapter-active-war-effect`, started from `fix/adapter-macro-persistence` (whose persistence fix and counters change it includes). Not merged. Status: implemented and verified as listed under Results.
 
 ## Why
 
@@ -38,10 +38,42 @@ Kaggle, Deers Rock `60da711` (per-world counters), compared with the same produc
 
 - **Suite:** 352/352 pass (346 plus the 6 new tests), `tsc` clean.
 - **`verify-facts`:** 13/13.
-- **e5 isolation and e6 rewind:** no change in any metric or verdict, hashes included (the war rule only changes what a packet carries; these experiments do not depend on it).
+- **e5 isolation and e6 rewind:** no change in any metric or verdict, hashes included (only `createdAt` differs). This is not evidence about the war rule: both run seed 42 for 20 ticks, and seed 42 has no war before tick 30, so neither experiment exercises it.
 - **e4 horizon:** 15/15 cells direction-consistent, as on the persistence branch and in the committed file. Two single-cell direction flips against the persistence branch (seed 43, `supplyStress` at 20 ticks: `+` to `none`; seed 43, `icuOccupancyRate` at 60 ticks: `none` to `+`); 41 values differ in all.
 - **Phase F:** the conclusion does not change. `supplyStress` per seed is `[0, 0, 0, 0, 0.498]` (mean 0.1) against `[0, 0, 0, 0, 0.017]` (mean 0.003) on the persistence branch and `[0, 0, 0, 0, 0.17]` in the committed file; still one seed of five responds (direction consistency 0.2), well under the 80% criterion. `occupancyRate` per seed becomes all zeros (was one seed at 0.008). So the war rule moves the one responding seed's size a lot but not how many seeds respond. `replayIdentical` true; `allUntargetedSentinelsIdentical` false, as in the committed file.
 - **Ablation:** 480 values differ, all in the adapter-side packet fields (for example admission multiplier 1.5 to 1.6 where the cap bites, supply pressure 0.5 to 0.6 with the casualties event, 0.2 to 0.7 on later ticks while a war continues): the war effect now shows on ticks after the start, as intended.
 - **P-004 (30 seeds, default rate):** 197 metrics, 6 significant (same set), 0 FDR, 0 Bonferroni, 110 testable. Six Deers Rock state fields differ in mean (admission multiplier, supply pressure, event counters), none significant. Horizon comparison: 20-tick metric count 198 to 197, 60-tick 310 to 302.
-- **Not done:** `reproduce` and the `DR_ADMISSION_PROB=1` outputs on this branch; no comparison against the frozen September files; the effect of the 1.6 cap value (no sensitivity run with another cap).
+- **Not done:** `reproduce` and the `DR_ADMISSION_PROB=1` outputs on this branch; no comparison against the frozen September files. The cap value was checked afterwards, see below.
 
+## Cap sensitivity (2026-12-23)
+
+Same producers at the Deers Rock default arrival rate with the cap at 1.4, 1.6, 2.0 and none (one Kaggle run, adapter at `49550d3` with only the constant changed, Deers Rock `60da711`). Outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/cap-sensitivity/` (git-excluded). The 1.6 arm repeats the earlier P-004 and Phase F summaries exactly.
+
+| | 1.4 | 1.6 | 2.0 | none |
+|---|---|---|---|---|
+| Highest multiplier in the ablation arm A0 (120 ticks) | 1.4 | 1.6 | 1.9 | 1.9 |
+| Phase F `supplyStress` per seed | 0, 0, 0, 0, 0.498 | same | same | same |
+| P-004 significant / FDR / Bonferroni | 6 / 0 / 0 | same set | same set | same set |
+| e4 direction-consistent cells | 15/15 | 15/15 | 15/15 | 15/15 |
+
+Against 1.6, the only P-004 means that change are the two copies of the multiplier itself, and one e4 cell flips direction per arm (seed 43 each time).
+
+**The summary results do not separate the caps, but bed counts do.** Occupied beds per tick in ablation arm A0 (six seeds, 20 ticks):
+
+- 1.6, 2.0 and no cap give identical bed counts on every tick.
+- 1.4 gives fewer admissions in four of the six seeds, by 1 to 3 beds at tick 20 (for example 17 instead of 20 in seed 137).
+
+Two reasons. Deers Rock (`60da711`, `src/engine/markov.ts`) admits `floor(b * multiplier * 2)` patients per batch with b = 1 to 3, so for b = 1, 2, 3 a multiplier of 1.4 gives 2, 5, 8 and 1.6 gives 3, 6, 9, while 1.7 gives 3, 6, 10 and 1.9 gives 3, 7, 11. And batches are few: 14 bed increases over the six runs, only two of them on a tick where the uncapped multiplier was above 1.6, both of a size that rounds to the same number.
+
+Batches come about 3.5 times as often as the 0.0033 base probability alone would give (14 against 4 expected). Deers Rock multiplies that probability by its own scenario surge, and an active macro disaster, set by the adapter on 60 of the 120 ticks, starts such a scenario (`src/engine/scenario.ts`). Shocks therefore reach admissions by two routes, and the cap limits only the batch size.
+
+### Same four caps with `DR_ADMISSION_PROB=1` (2026-12-23)
+
+Run to give the multiplier more arrivals to act on. All 20 scripts exited 0; same adapter and Deers Rock commits (the only uncommitted file packed was this note). Outputs: `cap-sensitivity/always-admit/`.
+
+- All four caps give the same Phase F per-seed values, the same six significant P-004 metrics (0 after FDR or Bonferroni), 15/15 consistent e4 cells and no e4 direction flips. The only P-004 means that differ are again the two copies of the multiplier.
+- In the ablation, occupancy is the same for every cap even on ticks where the multiplier differs (for example seed 43 tick 8: 1.4 against 1.7).
+
+**This setting does not test the cap: the hospital runs out of patients** (inferred from bed counts and the admission code, not counted directly). The sentinel has 50 patients and 131 beds. With the gate always open Deers Rock admits at least 2 patients per hospital tick, so 49 to 52 beds are occupied by world tick 2 in all six ablation seeds, which is the whole patient list. The first war in the five Phase F seeds is at tick 5 or later. After that only newly generated patients can be admitted (occupancy grows by roughly 1 to 2 beds per world tick), and the minimum admission rate already takes them all.
+
+**Conclusion.** No Phase F, P-004 or e4 conclusion depends on the cap among 1.4, 1.6, 2.0 and none. In the runs measured, 1.6 behaves exactly like having no cap at all in bed counts, while 1.4 does reduce admissions slightly. With only two batches on ticks above 1.6, this is thin evidence about larger caps or longer runs, and it does not show that 1.6 is the right value. A stronger test needs more patients and more hospital ticks per world tick; that is a change of experiment design and has not been run.
