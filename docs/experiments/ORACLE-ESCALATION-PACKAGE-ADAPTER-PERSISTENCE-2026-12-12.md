@@ -6,7 +6,7 @@ Prepared 2026-12-12; section 7a added the same day. Branch `fix/adapter-macro-pe
 
 > ## Status on 2026-12-23: read this first
 >
-> **Still prepared, not submitted. No Oracle verdict exists.** The scope has grown. The package was written for the persistence fix; it now covers every adapter change on `feat/adapter-active-war-effect` (code at `918ff70`), which contains all of `fix/adapter-macro-persistence` (`43dd1df`). Neither branch is merged. **Section 11 is the current summary**; sections 1 to 10 are kept as written on 2026-12-12, with these parts out of date:
+> **Submitted 2026-12-23. Verdict: approve with conditions, from a reviewer that is not independent. See section 12 for the conditions and limits.** Nothing is merged, and statements further down that no verdict exists predate this. The scope has grown. The package was written for the persistence fix; it now covers every adapter change on `feat/adapter-active-war-effect` (code at `918ff70`), which contains all of `fix/adapter-macro-persistence` (`43dd1df`). Neither branch is merged. **Section 11 is the current summary**; sections 1 to 10 are kept as written on 2026-12-12, with these parts out of date:
 >
 > | Part | Now |
 > |---|---|
@@ -186,7 +186,7 @@ Details and numbers: [ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md](ADAPTER-ACTIVE-WA
 | `d35bca4` | A war acts on every tick it publishes a start or casualties event; combined admission multiplier capped at 1.6 | Owner decisions on duration, scope and having a cap. **The value 1.6 is the assistant's** | 6 new tests; no old-code run recorded | Reviewer 1 |
 | `ecd17d1` | Rebuilt worlds share no state with the rewind point; ID counters no longer count as P-004 metrics | Owner approved the fixes | 3 fail, then pass | Reviewer 2 |
 | `37d0bbf` | Weather ends after one world tick inside the hospital too | Owner decision. **The mechanism (editing `_scenario`) is the assistant's** | 2 fail, then pass | Reviewer 2 |
-| `918ff70` | Macro values are sent again after a failed Deers Rock step; event counter and scenario fields no longer count as P-004 metrics | Owner approved the fixes | 4 fail, then pass | **Not reviewed** |
+| `918ff70` | Macro values are sent again after a failed Deers Rock step; event counter and scenario fields no longer count as P-004 metrics | Owner approved the fixes | 4 fail, then pass | Reviewer 3, after this section was written; see section 12 |
 
 **State at `860ebf3`** (`918ff70` plus documentation), Deers Rock `7408e50`: `reproduce` 5/5 gates, REPRODUCIBLE; 363/363 tests; `verify-facts` 13/13; P-003 matches on all 1233 paths. The same 363 tests pass on the older local build `c9ffdd7`. Of the last commit's behaviour, P-004, e5 and e6 were rerun; Phase F, e4, the ablation and the cap check were last run before it.
 
@@ -217,7 +217,7 @@ The positive part: on `60da711` the hospital changes only in the seeds where the
 
 ### 11.5 Known limits
 
-1. **The weather scenario depends on `ticksPerDay`.** Deers Rock updates scenarios every 5th hospital tick. At 10 per world tick the scenario acts on the second half of a weather tick; at 5 (`run-heatmap.ts`) it has no effect. Read from the code, not run. The committed heatmap predates all these changes.
+1. **The weather scenario depends on `ticksPerDay`.** Deers Rock updates scenarios every 5th hospital tick. At 10 per world tick the scenario acts on the second half of a weather tick; at 5 (`run-heatmap.ts`) a single weather tick has no scenario effect. When weather follows weather, the scenario lasts through the whole second tick at both settings. The size of the effect is read from the code, not measured. The committed heatmap predates all these changes.
 2. If the last hospital tick of a world tick fails, that tick's macro values are lost until the next world tick (from the code, not tested).
 3. Two branches from one rewind point are identical only on Deers Rock builds with per-world counters. The repository's default local build, `c9ffdd7`, does not have them.
 4. Phase F still responds in one seed of five, below its 80% criterion.
@@ -232,3 +232,54 @@ Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 
 12. **What should be adopted:** the whole war-effect branch, or the fixes without the war, cap and weather decisions? The assistant recommends the whole branch, because the persistence branch alone still has the shared rewind state; fixes only would need a new branch.
 13. **Does `918ff70` need its own review** before adoption?
 14. **Is 1.6 acceptable as a documented choice,** or does it need a stronger test (more patients and hospital ticks) first?
+
+## 12. Oracle consultation (2026-12-23)
+
+**Verdict: approve with conditions.** Submitted at the owner's request, as committed at `8d044ce` (code at `918ff70`), through the mechanism the owner confirmed in section 1.
+
+**Limits of this verdict.** The reviewer is the advisor of section 6a. It advised on the design and on this document, so it is not independent. It ran no code and saw the results only through the working session's scripts. The text of Rule 11.1 is still unseen, so whether this consultation satisfies the rule is not known. It is not L2, worktree or merge approval.
+
+### Conditions before merge
+
+| # | Condition | Status |
+|---|---|---|
+| 1 | Review `918ff70`, including whether resending after a failed step can fill the queue | Done 2026-12-23, see below |
+| 2 | The owner records, in their own words, the boundary amendment (question 4) and the cap value, 1.6 or another (question 14) | Open, owner |
+| 3 | Adopt the whole war-effect branch; do not merge `fix/adapter-macro-persistence` alone | Open, owner |
+| 4 | If code changes after the review: `reproduce` from a clean tree at the final commit on `7408e50`, and the suite on `c9ffdd7` | Only comments and tests changed since the review; the suite passes on both builds (371 tests). `reproduce` on the final commit still to run |
+
+**Queue point (checked by the working session, by reading).** The concern was that a step failing before it empties the queue would add up to four events on every retry. In Deers Rock `7408e50` and `c9ffdd7`, `step()` only advances the clock (plain arithmetic) before it takes all due events off the queue. So resent events are always taken off by the next attempt and do not pile up. No fix needed.
+
+**Review of `918ff70`.** A separate read-only Opus session, same model family, briefed by the working session. Verdict: approve with fixes, nothing blocking. It confirmed the queue point independently and found that recovery after a failed step is still incomplete: only the hospital state is restored, not the queue or the clock, and a failure late in a weather tick loses the scenario. A count over the main experiments on `7408e50` found 0 failed steps in 174,400, so this does not affect the results. The limits are recorded and partly pinned by tests, not fixed. Details: last section of [ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md](ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md). This also updates 11.1 (Phase F, e4 and the ablation have since been rerun with identical results), 11.5 item 2 and question 13.
+
+### Answers
+
+| Question | Answer |
+|---|---|
+| 1. Reading underscore-prefixed state | Accept. Safer than tracking what was sent, which drifts after a rollback or a direct injection |
+| 2. Sending baseline to clear | Accept as interim; the tests cover the `undefined` clear |
+| 3. e5's one-tick intervention | Accept for adoption. Do not cite it as equivalent to the committed e5; a sustained version is a new experiment |
+| 4. Boundary | Owner's decision |
+| 5. Frozen Phase E/F claims | Leave the files untouched, with pointers. Any rerun gets a new identity |
+| 7. Adoption conditions | The four above |
+| 9. Restoring `World.counters` | Accept as interim; rewind is wrong on current Deers Rock builds without it |
+| 10. Direct `_scenario` edit | Accept as interim; do not wait for a Deers Rock event |
+| 11. Dependence on `ticksPerDay` | No enforced minimum now. Results at a value other than 10 must say so |
+| 12. What to adopt | The whole branch |
+| 13. Review of `918ff70` | Yes, before merge |
+| 14. The 1.6 cap | Acceptable as a documented placeholder. A stronger test is not a merge condition |
+
+### Can follow the merge
+
+- Ask Deers Rock for an event that ends a scenario, a supported way to read or clear macro state, and a supported snapshot and restore of counters. Until then, rerun the adapter tests on every new Deers Rock build.
+- Add a test at `ticksPerDay: 5` for the documented behaviour.
+- Move the default local Deers Rock build to one with per-world counters.
+- Give P-004 an intervention that changes events directly, and fix `drMetricCount` in `p004-horizon.ts`.
+
+### Not judged
+
+Rule 11.1; Deers Rock internals beyond the parts read for this work; the raw outputs, which are git-excluded.
+
+### Left to the owner
+
+Question 4, the cap value, L2, the worktree step, the merge, contacting Deers Rock, and whether to ask for a fresh, independent review.
