@@ -12,7 +12,7 @@ After the persistence fix a shock reaches the hospital only in the world tick wh
 |---|---|
 | How long should a war act on a hospital | While active: the war effect applies on every tick whose events include that war's start or a casualties event. |
 | Which wars reach a hospital | All wars (unchanged; the sentinel config has no nation). |
-| Extreme weather | One tick only (unchanged). |
+| Extreme weather | One tick only (unchanged). True of the packet, not of the hospital: see the review section. |
 | Stacking | Cap the combined admission multiplier. The owner chose to cap but gave no number; **1.6 was picked by the assistant** and is exported as `MAX_ADMISSION_MULTIPLIER`. |
 
 ## Change
@@ -22,7 +22,7 @@ After the persistence fix a shock reaches the hospital only in the world tick wh
 - The admission multiplier is capped at `MAX_ADMISSION_MULTIPLIER` (1.6).
 - No adapter state, snapshot or reconstruct change: nothing to lose on rewind.
 
-A tick with only a start event produces exactly the packet it did before. Tests (6 new): casualties alone apply the effect, a war counts once per tick, distinct wars add, the cap, weather stays an impulse, and the effect clears when casualties stop.
+A tick with only a start event produces the packet it did before, unless the cap applies (four or more starts in one tick gave 1.8 or more, now 1.6). Tests (6 new): casualties alone apply the effect, a war counts once per tick, distinct wars add, the cap, weather stays an impulse, and the effect clears when casualties stop.
 
 ## Assumptions and limits
 
@@ -86,3 +86,19 @@ Deers Rock `7408e50` (`epic-x-international` after PR #6, hospital layout and ca
 - e5 isolation and e6 rewind pass at the default arrival rate (twice) and with `DR_ADMISSION_PROB=1`. Every value matches the runs on `60da711`; only `createdAt` differs.
 - `reproduce` (separate run, this branch at `e072eaf`, no `DR_ADMISSION_PROB` set): 5/5 gates, REPRODUCIBLE. 352 tests, verify-facts 13/13, P-003 regenerates within 1e-6 on 1233 paths. Its informational P-004 rerun gives 197 metrics, 6 significant, 0 after FDR or Bonferroni, the same counts as on `60da711`. As before, the kernel used a throwaway git repository and a 60 s vitest timeout; the repository itself is unchanged.
 - Not run on `7408e50`: Phase F, e4, the ablation, and a per-metric P-004 comparison. All other results in this note are on `60da711`.
+
+## Independent review and fixes (2026-12-23)
+
+An independent reviewer (Opus, read-only) covered the counters fix (`532fdfd`) and the war effect (`d35bca4`). Verdict on both: approve with fixes. The three main findings were checked against the code and stored results.
+
+1. **Fixed: ID counters counted as P-004 metrics.** Restoring `World.counters` made `world.counters.*` visible to the metric extraction. `isBookkeepingPath` in `dr-counterfactual.ts` (also used by `exp-001-stability.ts`) now excludes them from the metric lists and statistics. The free-text "Top metric changes" lines in the per-run files are built before the filter and can still name one.
+2. **Fixed: a rebuilt world shared `lastTickState` with the rewind point.** After a Deers Rock step threw, a branch could mutate the rewind point. `lastTickState` now links to the rebuilt hospital state, as in an uninterrupted run, and queued events are cloned. The fault predates the counters fix.
+3. **Open, owner decision: weather outlasts its tick inside the hospital.** The one-tick disaster value starts a Deers Rock `earthquake` scenario of 120 hospital ticks, which is 12 world ticks at `ticksPerDay: 10` (2 hours at 1440). While it is active the arrival probability is multiplied by 4.8 and mortality is raised. In the stored Phase F runs of this branch, 61 of 200 sentinel ticks have an active scenario without a macro disaster (spontaneous scenarios may be included). This predates the war change.
+
+Smaller points left as they are: war events without a `warId` are counted per event type (the geopolitics sector always sends one); supply pressure still adds 0.1 per casualties event, so several wars saturate it; the `as World` cast would hide a new required Deers Rock field.
+
+**Verification** (Kaggle, Deers Rock `7408e50`; outputs in `rerun-2026-12-11/review-fixes/`, git-excluded): four new tests. On the unfixed code three fail, among them the fork-twice test with an injected step failure, where the rewind point no longer verifies. The same test without a failure passes on both, as expected. On the fixed code 356/356 pass. e5 and e6 values are unchanged. Against the earlier runs on `60da711`, P-004 loses only the counter metrics: 197 to 196 at 20 ticks, 302 to 294 at 60 ticks (147 to 144 testable). Every shared metric is identical apart from `pAdjusted` at 60 ticks, and the significant sets are the same, with 0 after FDR or Bonferroni.
+
+The runs used the uncommitted working tree on top of `4560090`. P-004, e5 and e6 come from the first fixed-code run; the 356/356 comes from a second run after a mistake in the new test (a stub sector without `handlers`) was corrected; the source files were the same in both. The assertions that continuations are equal only run on Deers Rock builds with per-world counters.
+
+These fixes are on this branch only; `fix/adapter-macro-persistence` still has both faults. `reproduce` has not been rerun since the fixes.

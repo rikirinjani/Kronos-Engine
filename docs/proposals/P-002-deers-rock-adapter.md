@@ -74,7 +74,7 @@ The adapter does **not** pretend they share the same scale. Deers Rock is a **se
 | `geopolitics.pandemic` | Multiply admission rate, activate pandemic scenario |
 | `geopolitics.war` | Add trauma diagnosis pool, reduce staff availability |
 
-> **Note (2026-12-12, branch `feat/adapter-active-war-effect`):** the war row now applies on every world tick in which a war publishes its start or a casualties event, not only on the start tick, so it lasts as long as the war does. Each distinct war counts once per tick; the combined admission multiplier is capped at 1.6 (a modelling choice, not from data). Extreme weather stays a one-tick impulse. This is a duration rule the adapter applies on top of the event, which sits at the edge of "the adapter translates, it does not decide" (below); see `docs/experiments/ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md`. Original text above is unchanged.
+> **Note (2026-12-12, branch `feat/adapter-active-war-effect`):** the war row now applies on every world tick in which a war publishes its start or a casualties event, not only on the start tick, so it lasts as long as the war does. Each distinct war counts once per tick; the combined admission multiplier is capped at 1.6 (a modelling choice, not from data). Extreme weather stays a one-tick impulse in the packet, but the disaster value starts a Deers Rock scenario of 120 hospital ticks that outlasts it. This is a duration rule the adapter applies on top of the event, which sits at the edge of "the adapter translates, it does not decide" (below); see `docs/experiments/ADAPTER-ACTIVE-WAR-EFFECT-2026-12-12.md`. Original text above is unchanged.
 
 ### Scale Translation Table
 
