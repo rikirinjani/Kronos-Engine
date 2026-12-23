@@ -129,4 +129,21 @@ This is the first place where the adapter edits hospital state (`_scenario`) dir
 
 Phase F still responds in one of five seeds, below the 80% criterion. `verify-facts` is 13/13 after the change; the before arm shows 12/13 because the two new tests fail on the unfixed adapter, by design. The added P-004 paths are mostly the scenario's own fields, which now differ between arms because the scenario starts and ends with the weather.
 
-The cap sensitivity results above were measured with the longer weather aftermath and have not been repeated. `reproduce` has not been run with this change. The runs used the uncommitted working tree on top of `00c5f74`.
+The before/after runs used the uncommitted working tree on top of `00c5f74`.
+
+### `reproduce` and the cap check on the committed change
+
+Both at `874820c` with no uncommitted changes, Deers Rock `7408e50`, default arrival rate (outputs in `weather-one-tick/reproduce/` and `weather-one-tick/cap-repeat/`).
+
+- `reproduce`: 5/5 gates, REPRODUCIBLE. 360 tests, verify-facts 13/13, P-003 matches on 1233 paths, informational P-004 211 metrics, 6 significant, 0 after FDR or Bonferroni.
+- Cap check repeated with weather ending after one tick, because the first one was measured with the longer aftermath:
+
+| Cap | 1.4 | 1.6 | 2.0 | none |
+|---|---|---|---|---|
+| Ablation A0 occupied beds at tick 20, six seeds | 0, 2, 18, 4, 10, 15 | 0, 3, 20, 4, 11, 18 | same as 1.6 | same as 1.6 |
+| Phase F seeds responding | 1 of 5 | 1 of 5 | 1 of 5 | 1 of 5 |
+| P-004 significant / FDR / Bonferroni, 20 ticks | 6 / 0 / 0 | same set | same set | same set |
+| P-004 significant / FDR / Bonferroni, 60 ticks | 3 / 0 / 0 | same set | same set | same set |
+| e4 direction-consistent | 15/15 | 15/15 | 15/15 | 15/15, no direction differs between caps |
+
+The earlier conclusion holds: no Phase F, P-004 or e4 conclusion depends on the cap, 1.6 gives the same bed counts as no cap on every tick of the 20-tick ablation, and 1.4 admits slightly fewer. The limit is also the same: only two of ten bed increases fall on a tick where the uncapped multiplier is above 1.6. At 60 ticks a few P-004 means do differ between 1.6 and the higher caps (for example infection-control cases), none of them significant.
