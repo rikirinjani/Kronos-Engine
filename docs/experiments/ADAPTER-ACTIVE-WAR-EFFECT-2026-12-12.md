@@ -43,7 +43,7 @@ Kaggle, Deers Rock `60da711` (per-world counters), compared with the same produc
 - **Phase F:** the conclusion does not change. `supplyStress` per seed is `[0, 0, 0, 0, 0.498]` (mean 0.1) against `[0, 0, 0, 0, 0.017]` (mean 0.003) on the persistence branch and `[0, 0, 0, 0, 0.17]` in the committed file; still one seed of five responds (direction consistency 0.2), well under the 80% criterion. `occupancyRate` per seed becomes all zeros (was one seed at 0.008). So the war rule moves the one responding seed's size a lot but not how many seeds respond. `replayIdentical` true; `allUntargetedSentinelsIdentical` false, as in the committed file.
 - **Ablation:** 480 values differ, all in the adapter-side packet fields (for example admission multiplier 1.5 to 1.6 where the cap bites, supply pressure 0.5 to 0.6 with the casualties event, 0.2 to 0.7 on later ticks while a war continues): the war effect now shows on ticks after the start, as intended.
 - **P-004 (30 seeds, default rate):** 197 metrics, 6 significant (same set), 0 FDR, 0 Bonferroni, 110 testable. Six Deers Rock state fields differ in mean (admission multiplier, supply pressure, event counters), none significant. Horizon comparison: 20-tick metric count 198 to 197, 60-tick 310 to 302.
-- **Not done:** `reproduce` and the `DR_ADMISSION_PROB=1` outputs on this branch; no comparison against the frozen September files. The cap value was checked afterwards, see below.
+- **Not done at the time:** `reproduce` (done later, see the last section) and the `DR_ADMISSION_PROB=1` outputs on this branch; no comparison against the frozen September files. The cap value was checked afterwards, see below.
 
 ## Cap sensitivity (2026-12-23)
 
@@ -84,4 +84,5 @@ Deers Rock `7408e50` (`epic-x-international` after PR #6, hospital layout and ca
 
 - Both projects compile; full suite 352/352, which includes the mid-run rewind test and the war-rule tests.
 - e5 isolation and e6 rewind pass at the default arrival rate (twice) and with `DR_ADMISSION_PROB=1`. Every value matches the runs on `60da711`; only `createdAt` differs.
-- Not run on `7408e50`: Phase F, P-004, e4, the ablation, `reproduce`. All other results in this note are on `60da711`.
+- `reproduce` (separate run, this branch at `e072eaf`, no `DR_ADMISSION_PROB` set): 5/5 gates, REPRODUCIBLE. 352 tests, verify-facts 13/13, P-003 regenerates within 1e-6 on 1233 paths. Its informational P-004 rerun gives 197 metrics, 6 significant, 0 after FDR or Bonferroni, the same counts as on `60da711`. As before, the kernel used a throwaway git repository and a 60 s vitest timeout; the repository itself is unchanged.
+- Not run on `7408e50`: Phase F, e4, the ablation, and a per-metric P-004 comparison. All other results in this note are on `60da711`.
