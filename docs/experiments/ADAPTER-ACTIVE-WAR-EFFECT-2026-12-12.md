@@ -12,7 +12,7 @@ After the persistence fix a shock reaches the hospital only in the world tick wh
 |---|---|
 | How long should a war act on a hospital | While active: the war effect applies on every tick whose events include that war's start or a casualties event. |
 | Which wars reach a hospital | All wars (unchanged; the sentinel config has no nation). |
-| Extreme weather | One tick only (unchanged). True of the packet, not of the hospital: see the review section. |
+| Extreme weather | One tick only (unchanged). Since 2026-12-23 also true inside the hospital: see the last section. |
 | Stacking | Cap the combined admission multiplier. The owner chose to cap but gave no number; **1.6 was picked by the assistant** and is exported as `MAX_ADMISSION_MULTIPLIER`. |
 
 ## Change
@@ -85,7 +85,7 @@ Deers Rock `7408e50` (`epic-x-international` after PR #6, hospital layout and ca
 - Both projects compile; full suite 352/352, which includes the mid-run rewind test and the war-rule tests.
 - e5 isolation and e6 rewind pass at the default arrival rate (twice) and with `DR_ADMISSION_PROB=1`. Every value matches the runs on `60da711`; only `createdAt` differs.
 - `reproduce` (separate run, this branch at `e072eaf`, no `DR_ADMISSION_PROB` set): 5/5 gates, REPRODUCIBLE. 352 tests, verify-facts 13/13, P-003 regenerates within 1e-6 on 1233 paths. Its informational P-004 rerun gives 197 metrics, 6 significant, 0 after FDR or Bonferroni, the same counts as on `60da711`. As before, the kernel used a throwaway git repository and a 60 s vitest timeout; the repository itself is unchanged.
-- Not run on `7408e50`: Phase F, e4, the ablation, and a per-metric P-004 comparison. All other results in this note are on `60da711`.
+- Not run on `7408e50` at this point: Phase F, e4, the ablation, and a per-metric P-004 comparison (all done in the last section). All other results in this note are on `60da711`.
 
 ## Independent review and fixes (2026-12-23)
 
@@ -93,7 +93,7 @@ An independent reviewer (Opus, read-only) covered the counters fix (`532fdfd`) a
 
 1. **Fixed: ID counters counted as P-004 metrics.** Restoring `World.counters` made `world.counters.*` visible to the metric extraction. `isBookkeepingPath` in `dr-counterfactual.ts` (also used by `exp-001-stability.ts`) now excludes them from the metric lists and statistics. The free-text "Top metric changes" lines in the per-run files are built before the filter and can still name one.
 2. **Fixed: a rebuilt world shared `lastTickState` with the rewind point.** After a Deers Rock step threw, a branch could mutate the rewind point. `lastTickState` now links to the rebuilt hospital state, as in an uninterrupted run, and queued events are cloned. The fault predates the counters fix.
-3. **Open, owner decision: weather outlasts its tick inside the hospital.** The one-tick disaster value starts a Deers Rock `earthquake` scenario of 120 hospital ticks, which is 12 world ticks at `ticksPerDay: 10` (2 hours at 1440). While it is active the arrival probability is multiplied by 4.8 and mortality is raised. In the stored Phase F runs of this branch, 61 of 200 sentinel ticks have an active scenario without a macro disaster (spontaneous scenarios may be included). This predates the war change.
+3. **Fixed afterwards, see the next section: weather outlasts its tick inside the hospital.** The one-tick disaster value starts a Deers Rock `earthquake` scenario of 120 hospital ticks, which is 12 world ticks at `ticksPerDay: 10` (2 hours at 1440). While it is active the arrival probability is multiplied by 4.8 and mortality is raised. In the stored Phase F runs of this branch, 61 of 200 sentinel ticks have an active scenario without a macro disaster (spontaneous scenarios may be included). This predates the war change.
 
 Smaller points left as they are: war events without a `warId` are counted per event type (the geopolitics sector always sends one); supply pressure still adds 0.1 per casualties event, so several wars saturate it; the `as World` cast would hide a new required Deers Rock field.
 
@@ -101,4 +101,32 @@ Smaller points left as they are: war events without a `warId` are counted per ev
 
 The runs used the uncommitted working tree on top of `4560090`. P-004, e5 and e6 come from the first fixed-code run; the 356/356 comes from a second run after a mistake in the new test (a stub sector without `handlers`) was corrected; the source files were the same in both. The assertions that continuations are equal only run on Deers Rock builds with per-world counters.
 
-These fixes are on this branch only; `fix/adapter-macro-persistence` still has both faults. `reproduce` has not been rerun since the fixes.
+These fixes are on this branch only; `fix/adapter-macro-persistence` still has both faults. `reproduce` on `00c5f74` against Deers Rock `7408e50`: 5/5 gates, 356 tests, P-003 matches on 1233 paths, informational P-004 196 metrics, 6 significant, 0 after FDR or Bonferroni.
+
+## Weather ends after one tick inside the hospital (2026-12-23)
+
+Owner decision: end weather after one tick. When a world tick carries no extreme weather and the hospital still holds the disaster value, the adapter resolves the scenario that value started (`endMacroScenario` in `src/sectors/deers-rock-adapter.ts`). Consecutive weather ticks keep one scenario running until the last of them. Patients already admitted stay and deaths stay counted.
+
+The scenario is recognised by type `earthquake` and severity exactly 0.6, the fixed value Deers Rock uses for a macro disaster. Scenarios Deers Rock starts by itself draw a random severity and are left alone. If Deers Rock changes that constant the new tests fail.
+
+This is the first place where the adapter edits hospital state (`_scenario`) directly; every other macro effect goes through an event in the Deers Rock queue. Deers Rock has no event that ends a scenario. No Deers Rock code changes and it still sees no Kronos concept, but the adapter now depends on the shape of a field Deers Rock owns. A Deers Rock event for this would be cleaner.
+
+**Tests** (four new): the scenario ends with the weather tick, it lasts through consecutive weather ticks, and two scenarios Deers Rock could start by itself are left alone. On the unfixed adapter the first two fail; the other two guard against ending too much and pass on both. With the change the suite is 360/360 on Deers Rock `7408e50`, and also on the older local build (`c9ffdd7`) that the repository resolves by default. After these runs only comments in the adapter were edited.
+
+**Before and after**, one Kaggle run, both arms on Deers Rock `7408e50` at the default arrival rate (outputs in `rerun-2026-12-11/weather-one-tick/`, git-excluded). The before arm equals the `60da711` results for Phase F, the ablation and the e4 directions.
+
+| | Before | After |
+|---|---|---|
+| Phase F sentinel ticks with a scenario but no disaster | 61 of 200 | 0 of 200 |
+| Ablation A0 occupied beds at tick 20, six seeds | 0, 3, 20, 6, 17, 20 | 0, 3, 20, 4, 11, 18 |
+| Phase F `supplyStress` per seed | 0, 0, 0, 0, 0.498 | same |
+| Phase F `occupancyRate` per seed | all 0 | 0, 0, 0, 0, 0.038 |
+| P-004 at 20 ticks: metrics / testable / significant / FDR / Bonferroni | 196 / 110 / 6 / 0 / 0 | 211 / 112 / 6 (same set) / 0 / 0 |
+| P-004 at 60 ticks | 294 / 144 / 3 / 0 / 0 | 301 / 152 / 3 (same set) / 0 / 0 |
+| P-004 primary outcomes at 60 ticks (overall mean delta): dialysis sessions / occupancy / CSSD cycles | 0.07 / 0 / 0 | 0 / -0.01 / 0 (none significant in either) |
+| e4 direction-consistent | 15/15 | 15/15 (one cell flips to none: seed 43, 60 ticks, ICU occupancy) |
+| e5, e6 | pass | pass |
+
+Phase F still responds in one of five seeds, below the 80% criterion. `verify-facts` is 13/13 after the change; the before arm shows 12/13 because the two new tests fail on the unfixed adapter, by design. The added P-004 paths are mostly the scenario's own fields, which now differ between arms because the scenario starts and ends with the weather.
+
+The cap sensitivity results above were measured with the longer weather aftermath and have not been repeated. `reproduce` has not been run with this change. The runs used the uncommitted working tree on top of `00c5f74`.
