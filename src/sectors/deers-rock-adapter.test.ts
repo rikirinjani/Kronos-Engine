@@ -224,8 +224,8 @@ describe("deersRockAdapter macro state lifecycle", () => {
     };
   }
 
-  function run(types: string[][]): DeersRockSectorState[] {
-    const sector = deersRockAdapter(config, 42);
+  function run(types: string[][], ticksPerDay = 10): DeersRockSectorState[] {
+    const sector = deersRockAdapter({ ...config, ticksPerDay }, 42);
     let state = sector.init(42, {}) as DeersRockSectorState;
     const out: DeersRockSectorState[] = [];
     types.forEach((t, i) => {
@@ -296,16 +296,27 @@ describe("deersRockAdapter macro state lifecycle", () => {
       expect(scenarioOf(t3!).active).toBeNull();
     });
 
+    // Deers Rock updates scenarios on every 5th hospital tick. At 5 hospital ticks per world tick the
+    // scenario starts on the last one, so it only acts if the next world tick has extreme weather too.
+    it("starts on the last hospital tick at 5 ticks per day and carries over only into another weather tick", () => {
+      const [single, after] = run([WEATHER, []], 5);
+      expect(scenarioOf(single!).active).toMatchObject({ type: "earthquake", startTick: 5 });
+      expect(scenarioOf(after!).active).toBeNull();
+      const [, second, end] = run([WEATHER, WEATHER, []], 5);
+      expect(scenarioOf(second!).active).toMatchObject({ type: "earthquake", startTick: 5 });
+      expect(scenarioOf(end!).active).toBeNull();
+    });
+
     // A step that throws rolls the hospital back to the start of the world tick, after its macro events were
     // taken off the queue. Hospital ticks 11 to 20 are world tick 2.
-    function runWithFailure(types: string[][], failAt: number) {
+    function runWithFailure(types: string[][], failAt: number, times = 1) {
       const sector = deersRockAdapter(config, 42);
       let state = sector.init(42, {}) as DeersRockSectorState;
       let failures = 0;
       state.world = {
         ...state.world,
         handlers: [...state.world.handlers, (s, clock) => {
-          if (clock.tick === failAt && failures === 0) {
+          if (clock.tick === failAt && failures < times) {
             failures++;
             throw new Error("injected step failure");
           }
@@ -315,9 +326,15 @@ describe("deersRockAdapter macro state lifecycle", () => {
       types.forEach((t, i) => {
         state = sector.tick(state, { tick: i + 1, rng: mulberry32(42), eventBus: busWith(t, i + 1) }) as DeersRockSectorState;
       });
-      expect(failures).toBe(1);
+      if (Number.isFinite(times)) expect(failures).toBe(times);
+      else expect(failures).toBeGreaterThan(1);
       return state;
     }
+
+    const BASELINE = { admission: 1.0, staff: 1.0, supply: 0, disaster: undefined };
+    const queuedMacroEvents = (s: DeersRockSectorState) =>
+      (s.world.queue as unknown as { events: Array<{ type: string }> }).events.filter((e) =>
+        ["admission_surge", "staff_shortage", "supply_chain_pressure", "active_disaster"].includes(e.type));
 
     it.each([11, 13])("does not bring the weather back when a step fails on the tick after it (hospital tick %i)", (failAt) => {
       const state = runWithFailure([WEATHER, []], failAt);
@@ -331,6 +348,47 @@ describe("deersRockAdapter macro state lifecycle", () => {
       expect(macroState(state).admission).toBeCloseTo(1.3);
       expect(macroState(state).disaster).toBe("natural-disaster");
       expect(scenarioOf(state).active).toMatchObject({ type: "earthquake", severity: 0.6 });
+    });
+
+    it.each([1, 3])("keeps the war effect after %i failed step(s) and leaves no macro event queued", (times) => {
+      const state = runWithFailure([[], [GEOPOLITICS_EVENTS.WAR_START]], 13, times);
+      expect(macroState(state).admission).toBeCloseTo(1.2);
+      expect(macroState(state).staff).toBeCloseTo(0.85);
+      expect(macroState(state).supply).toBeCloseTo(0.5);
+      expect(queuedMacroEvents(state)).toHaveLength(0);
+    });
+
+    it("sends nothing after a failed step when there is nothing to send", () => {
+      const state = runWithFailure([[], []], 13);
+      expect(macroState(state)).toEqual(BASELINE);
+      expect(queuedMacroEvents(state)).toHaveLength(0);
+    });
+
+    it("does not pile up macro events when every step fails", () => {
+      const state = runWithFailure([[], WEATHER, WEATHER], 11, Infinity);
+      expect(macroState(state)).toEqual(BASELINE);
+      expect(state.circuitBreakerTripped).toBe(true);
+      expect(queuedMacroEvents(state)).toHaveLength(0);
+    });
+
+    // Known limits of the recovery, pinned so that a change to it is noticed.
+    it("known limit: a failure late in a weather tick keeps the values but loses the scenario", () => {
+      const state = runWithFailure([[], WEATHER], 16);
+      expect(macroState(state).admission).toBeCloseTo(1.3);
+      expect(macroState(state).disaster).toBe("natural-disaster");
+      expect(scenarioOf(state).active).toBeNull();
+    });
+
+    it("known limit: a failure on the last hospital tick of a weather tick loses that weather", () => {
+      expect(macroState(runWithFailure([[], WEATHER], 20))).toEqual(BASELINE);
+    });
+
+    it("a failure on the last hospital tick after weather leaves the old values until the next world tick", () => {
+      expect(macroState(runWithFailure([WEATHER, []], 20)).admission).toBeCloseTo(1.3);
+      const next = runWithFailure([WEATHER, [], []], 20);
+      expect(macroState(next)).toEqual(BASELINE);
+      expect(scenarioOf(next).active).toBeNull();
+      expect(scenarioOf(next).history).toHaveLength(1);
     });
 
     it.each([

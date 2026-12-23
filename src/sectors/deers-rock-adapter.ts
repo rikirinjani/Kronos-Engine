@@ -369,8 +369,9 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       if (heldDisaster !== undefined && !macroPacket.activeDisasterType) {
         world = { ...world, state: endMacroScenario(world.state) };
       }
-      // Where to resume when a step throws. It still holds last tick's macro values, and the failed step has
-      // already taken this tick's events off the queue, so the packet is sent again after a rollback.
+      // Where to resume when a step throws. It still holds last tick's macro values, and this tick's macro
+      // events have already left the queue, so the packet is sent again after a rollback. Only the hospital
+      // state goes back: other events already taken off the queue stay lost, and the clock keeps its place.
       const fallbackState = world.state;
       let sendPacket = true;
 

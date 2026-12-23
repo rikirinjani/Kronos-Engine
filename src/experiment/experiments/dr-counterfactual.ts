@@ -36,8 +36,9 @@ interface EraState {
 /**
  * Bookkeeping fields that track the simulation clock, not intervention effects. Excluded for the same
  * reason: the hospital's per-world ID counters (`world.counters.*`) and event counter, which number
- * records, and the fields describing the active scenario (start tick, duration, severity, ...), which
- * describe the shock and not the hospital's response to it.
+ * records, and all scenario fields (active, history, cooldown), which describe the shock and not the
+ * hospital's response to it. The macro values the adapter sends (`_admissionMultiplier`,
+ * `_supplyChainPressure`, ...) are inputs too, but are kept on purpose: they show that a shock arrived.
  */
 export const BOOKKEEPING_PATHS = ["year", "tickCount"] as const;
 
