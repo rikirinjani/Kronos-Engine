@@ -217,6 +217,28 @@ export function buildMacroPacket(
   };
 }
 
+/** The scenario Deers Rock starts for a "natural-disaster" macro value (its scenario.ts): always this type at this fixed severity. */
+const MACRO_SCENARIO = { type: "earthquake", severity: 0.6 } as const;
+
+/**
+ * Extreme weather acts for one world tick. Clearing the macro disaster value does not end the scenario it
+ * started, which would otherwise run on for a fixed 120 hospital ticks (12 world ticks at 10 ticks per
+ * day). Ends that scenario the way Deers Rock resolves one. Scenarios Deers Rock started by itself draw a
+ * random severity, so they do not match and are left alone.
+ *
+ * This is the one place where the adapter edits hospital state directly instead of scheduling an event:
+ * Deers Rock has no event that ends a scenario.
+ */
+function endMacroScenario(state: World["state"]): World["state"] {
+  const scenario = state._scenario;
+  const active = scenario?.active;
+  if (!active || active.type !== MACRO_SCENARIO.type || active.severity !== MACRO_SCENARIO.severity) return state;
+  return {
+    ...state,
+    _scenario: { active: null, history: [...scenario.history, { ...active, phase: "resolved" }], cooldownTicks: 0 },
+  };
+}
+
 export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: number): Sector {
   const healthEvents = ["health.pressure", "health.mortality", "health.disease-burden", "health.supply-crisis", "health.surge", "health.down"];
 
@@ -285,9 +307,9 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       _sectorId: "deers-rock",
       config: snapshot.config,
       world,
-      // The state to fall back to when a Deers Rock step throws. In an uninterrupted run it is the same
-      // object as the hospital state at the end of a tick, so it must be here too: a separate copy would
-      // recover differently, and the snapshot's own object would let a branch mutate the rewind point.
+      // The hospital state at the end of the last tick. In an uninterrupted run it is the same object as
+      // the live hospital state, so it must be here too. The snapshot's own object would let a branch
+      // mutate the rewind point.
       lastTickState: hospitalState,
       sentinelOutput: deepClone(snapshot.sentinelOutput),
       circuitBreakerTripped: snapshot.circuitBreakerTripped,
@@ -344,6 +366,11 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
       const heldSupply = (held._supplyChainPressure as number | undefined) ?? 0;
       const heldDisaster = held._activeMacroDisaster as string | undefined;
 
+      if (heldDisaster !== undefined && !macroPacket.activeDisasterType) {
+        world = { ...world, state: endMacroScenario(world.state) };
+      }
+      const fallbackState = world.state;
+
       for (let i = 0; i < ticksPerDay; i++) {
         if (i === 0 && (macroPacket.admissionMultiplier !== 1.0 || heldAdmission !== 1.0)) {
           world.queue.schedule("admission_surge", 0, { multiplier: macroPacket.admissionMultiplier });
@@ -369,7 +396,7 @@ export function deersRockAdapter(config: HospitalSentinelConfig, worldSeed: numb
             data: { hospitalId: s.config.id, city: s.config.city, error: String(err), tick: ctx.tick },
             tick: ctx.tick,
           });
-          world = { ...world, state: s.lastTickState };
+          world = { ...world, state: fallbackState };
         }
       }
 

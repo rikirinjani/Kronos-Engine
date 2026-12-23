@@ -274,6 +274,46 @@ describe("deersRockAdapter macro state lifecycle", () => {
     expect(macroState(t3!).staff).toBe(1.0);
   });
 
+  describe("weather scenario inside the hospital", () => {
+    type Active = { type: string; severity: number; [k: string]: unknown };
+    type Scenario = { active: Active | null; history: Active[]; cooldownTicks: number };
+    const scenarioOf = (s: DeersRockSectorState) => (s.world.state as unknown as { _scenario: Scenario })._scenario;
+    const WEATHER = [CLIMATE_EVENTS.EXTREME_WEATHER];
+
+    it("ends with the weather tick instead of outlasting it", () => {
+      const [t1, t2, t3] = run([WEATHER, [], []]);
+      expect(scenarioOf(t1!).active).toMatchObject({ type: "earthquake", severity: 0.6 });
+      expect(scenarioOf(t2!).active).toBeNull();
+      expect(scenarioOf(t2!).history).toHaveLength(1);
+      expect(scenarioOf(t2!).history[0]).toMatchObject({ type: "earthquake", phase: "resolved" });
+      expect(scenarioOf(t3!).active).toBeNull();
+      expect(scenarioOf(t3!).history).toHaveLength(1);
+    });
+
+    it("lasts while weather continues on consecutive ticks", () => {
+      const [, t2, t3] = run([WEATHER, WEATHER, []]);
+      expect(scenarioOf(t2!).active).toMatchObject({ type: "earthquake" });
+      expect(scenarioOf(t3!).active).toBeNull();
+    });
+
+    it.each([
+      { type: "pandemic", severity: 0.6 },
+      { type: "earthquake", severity: 0.45 },
+    ])("leaves a scenario Deers Rock started by itself alone ($type, $severity)", (own) => {
+      const sector = deersRockAdapter(config, 42);
+      let state = sector.init(42, {}) as DeersRockSectorState;
+      const active = { id: "SC-own", name: "own", startTick: 0, durationTicks: 1000, phase: "ramping", currentSurge: 0, currentMortalityBoost: 0, ...own };
+      state.world = {
+        ...state.world,
+        state: { ...state.world.state, _scenario: { active, history: [], cooldownTicks: 0 } } as unknown as DeersRockSectorState["world"]["state"],
+      };
+      [WEATHER, []].forEach((t, i) => {
+        state = sector.tick(state, { tick: i + 1, rng: mulberry32(42), eventBus: busWith(t, i + 1) }) as DeersRockSectorState;
+      });
+      expect(scenarioOf(state).active).toMatchObject({ id: "SC-own", ...own });
+    });
+  });
+
   it("leaves a run with no macro events at baseline (fingerprint printed for before/after comparison)", () => {
     const out = run([[], [], []]);
     const m = macroState(out[2]!);
