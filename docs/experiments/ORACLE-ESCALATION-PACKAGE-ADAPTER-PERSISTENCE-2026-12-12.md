@@ -245,7 +245,7 @@ Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 
 |---|---|---|
 | 1 | Review `918ff70`, including whether resending after a failed step can fill the queue | Done 2026-12-23, see below |
 | 2 | The owner records, in their own words, the boundary amendment (question 4) and the cap value, 1.6 or another (question 14) | **Met** 2026-12-23, see below |
-| 3 | Adopt the whole war-effect branch; do not merge `fix/adapter-macro-persistence` alone | Open, owner |
+| 3 | Adopt the whole war-effect branch; do not merge `fix/adapter-macro-persistence` alone | **Met** 2026-12-24 by the owner's merge decision, see below |
 | 4 | If code changes after the review: `reproduce` from a clean tree at the final commit on `7408e50`, and the suite on `c9ffdd7` | Only comments and tests changed since the review; the suite passes on both builds (371 tests). `reproduce` on `80a0d68` with Deers Rock `7408e50`, no uncommitted changes: 5/5. **Met** as long as the code does not change again |
 
 **Queue point (checked by the working session, by reading).** The concern was that a step failing before it empties the queue would add up to four events on every retry. In Deers Rock `7408e50` and `c9ffdd7`, `step()` only advances the clock (plain arithmetic) before it takes all due events off the queue. So resent events are always taken off by the next attempt and do not pile up. No fix needed.
@@ -257,6 +257,10 @@ Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 
 **Worktree step, 2026-12-23.** Done at the owner's request: a separate git worktree of `e113702` (detached, no local changes) was packed and run on Kaggle with Deers Rock `7408e50`. `reproduce` passes 5/5, REPRODUCIBLE, with 371 tests. So the commit does not depend on files outside it, apart from Deers Rock and the Kaggle tooling (a 60 s test timeout and a throwaway git repository, as in the earlier runs). The worktree was removed afterwards.
 
 **Newer Deers Rock build (2026-12-24).** Commit `e113702`, plus uncommitted edits to this document only, was run on Kaggle with Deers Rock built from source at `9a3c625`, two commits after `7408e50`. Under `src` the two builds differ only in three ward-layout experiment files that Kronos does not use. Results: test suite 371 of 371; `reproduce` 5 of 5; 0 failed steps in 174,400 hospital steps, and the control with one injected failure was counted. The downloaded result files (e4, e5, e6, Phase F, the ablation and P-004, all at the default admission rate) are identical to those from the earlier failure-count run on `7408e50` except for one run timestamp. That run was packed from `8d044ce` plus the then uncommitted tests and comments of `38c0917`; the adapter differs only in comments. The runs with `DR_ADMISSION_PROB=1` were compared by step and failure counts only.
+
+**L2, 2026-12-24.** REVIEW-PACKAGE asks for "L2" without defining it. Asked in chat: "Do you approve adopting the adapter work without a separate L2 step?" The owner answered: "Yes, approve it". So L2 was waived by the owner, not performed. This does not cover the merge.
+
+**Merge decision, 2026-12-24.** Asked in chat: "Commit this note and merge the whole adapter branch into master?" The owner answered: "Yes, merge it all". The branch is merged by fast-forward, with this note as its last commit. Statements above that nothing is merged predate this.
 
 **Scope of a merge.** The branch also carries 20 earlier commits that are not on `master` (up to `2068cd1`: EXP-001, EXP-002, Phase F, audits, papers, the Zenodo package). This package and its reviews do not cover them, except that the adapter work builds on them.
 
@@ -290,4 +294,4 @@ Rule 11.1; Deers Rock internals beyond the parts read for this work; the raw out
 
 ### Left to the owner
 
-L2, the merge, contacting Deers Rock, and whether to ask for a fresh, independent review.
+Contacting Deers Rock, and whether to ask for a fresh, independent review.
