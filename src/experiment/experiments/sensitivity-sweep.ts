@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { writeFileSync } from "node:fs";
 import { runSingleSeed } from "./wwii-no-war.js";
 import { createGeopoliticsSector } from "../../sectors/geopolitics.js";
-import { createClimateSector } from "../../sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../../sectors/climate.js";
 import { createEconomySector } from "../../sectors/economy.js";
 import { createTechnologySector } from "../../sectors/technology.js";
 import { createEnergySector } from "../../sectors/energy.js";
@@ -65,7 +65,7 @@ export interface SweepReport {
 function buildAllSectors(): Sector[] {
   return [
     createGeopoliticsSector(),
-    createClimateSector(),
+    createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
     createEconomySector(),
     createTechnologySector(),
     createEnergySector(),

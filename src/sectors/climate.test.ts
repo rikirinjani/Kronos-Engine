@@ -128,6 +128,8 @@ describe("ClimateSector", () => {
     ) as ClimateState;
 
     expect(updated.annualEmissions).toBeGreaterThan(37);
+    // A trillion USD of growth is under 1 Gt; the old factor gave 50 million Gt here.
+    expect(updated.annualEmissions).toBeLessThan(38);
   });
 
   it("defaults to 2026 baseline values when config is empty", () => {

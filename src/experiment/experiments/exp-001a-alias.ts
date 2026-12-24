@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGeopoliticsSector } from "../../sectors/geopolitics.js";
-import { createClimateSector } from "../../sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../../sectors/climate.js";
 import { createEconomySector } from "../../sectors/economy.js";
 import { createTechnologySector } from "../../sectors/technology.js";
 import { deersRockAdapter } from "../../sectors/deers-rock-adapter.js";
@@ -44,7 +44,7 @@ const seed = 1003;
 resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors: Sector[] = [
-  createGeopoliticsSector(), createClimateSector(), createEconomySector(), createTechnologySector(),
+  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
   deersRockAdapter({ ...SENTINEL }, seed),
 ];
 const sectorMap = new Map(sectors.map((s) => [s.id, s]));

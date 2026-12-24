@@ -28,6 +28,24 @@ const CLIMATE_SENSITIVITY = 3;
 const AIRBORNE_FRACTION = 0.45;
 const ATMOSPHERIC_MASS = 7.8;
 
+/**
+ * Gt CO2 per year added for each USD of GDP growth: 37 Gt over the 5.83e13 USD
+ * start economy of RP-CONTEMP-002, so emissions grow in step with GDP.
+ */
+export const EMISSIONS_GT_PER_USD = 6.3e-13;
+
+/**
+ * The factor used before the unit fix. It added USD to a Gt field and pushed CO2
+ * to millions of ppm. Only for reproducing experiments that were run with it.
+ * See docs/experiments/CLIMATE-EMISSION-UNIT-FIX-2026-12-24.md.
+ */
+export const LEGACY_EMISSIONS_PER_USD = 0.00005;
+
+export interface ClimateSectorOptions {
+  /** Kept out of ClimateState on purpose: a new state field would add a metric to every run diff. */
+  emissionsGtPerUsd?: number;
+}
+
 function emissionsToConcentration(emissionsGt: number): number {
   return (emissionsGt * AIRBORNE_FRACTION) / ATMOSPHERIC_MASS;
 }
@@ -57,7 +75,8 @@ function extractRegion(nationId: string): string {
   return "global";
 }
 
-export function createClimateSector(): Sector {
+export function createClimateSector(options: ClimateSectorOptions = {}): Sector {
+  const emissionsGtPerUsd = options.emissionsGtPerUsd ?? EMISSIONS_GT_PER_USD;
   const events = [CLIMATE_EVENTS.TEMP_SHIFT, CLIMATE_EVENTS.EXTREME_WEATHER, CLIMATE_EVENTS.EMISSIONS_CHANGE];
 
   const handlers: TickHandler[] = [
@@ -66,8 +85,7 @@ export function createClimateSector(): Sector {
       handle(event, state) {
         const s = state as ClimateState;
         const gdpDelta = event.data.gdpDelta as number;
-        const emissionsFactor = 0.00005;
-        const emissionsDelta = gdpDelta * emissionsFactor;
+        const emissionsDelta = gdpDelta * emissionsGtPerUsd;
         return {
           ...s,
           annualEmissions: Math.max(0, s.annualEmissions + emissionsDelta),

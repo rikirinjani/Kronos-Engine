@@ -23,7 +23,7 @@ import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGeopoliticsSector } from "../src/sectors/geopolitics.js";
-import { createClimateSector } from "../src/sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../src/sectors/climate.js";
 import { createEconomySector } from "../src/sectors/economy.js";
 import { createTechnologySector } from "../src/sectors/technology.js";
 import { deersRockAdapter } from "../src/sectors/deers-rock-adapter.js";
@@ -87,7 +87,7 @@ const tickSink = { rdAdjustment: 0 };
 
 function buildSectors(abl: typeof ABLATIONS[AblationId], seed: number): Sector[] {
   const geo = createGeopoliticsSector();
-  const climate = createClimateSector();
+  const climate = createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD });
   const economy = createEconomySector();
   const technology = createTechnologySector();
   const dr = deersRockAdapter({ ...TARGET }, seed);
