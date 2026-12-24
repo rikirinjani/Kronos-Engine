@@ -1,0 +1,292 @@
+[
+  {
+    "name": "wrapped number at the start of a line in a bullet",
+    "source": "## Methods\n\n- The number of wars we tracked was\n  14. Each is listed below.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "Only a list starting at 1 can interrupt a paragraph, so 14 is the end of a sentence and not list numbering."
+  },
+  {
+    "name": "count in a block quote with a rule right below it",
+    "source": "## Methods\n\n> We ran 212 seeds.\n---\n\nThe runs differ.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "An underline outside the quote is a horizontal rule, so the quoted sentence is no heading."
+  },
+  {
+    "name": "footnote mark between two sentences",
+    "source": "## Results\n\nThe runs share a start.[^start] The model matches hospital records.<!--claim:j.start-->\n\n## Notes\n\n[^start]: Both use the same world.\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "why": "The first sentence names no claim, and the second does not contain the text of the claim it names."
+  },
+  {
+    "name": "claim text only in a hidden attribute",
+    "source": "## Conclusion\n\nThe model is calibrated against hospital records<span title=\"not calibrated against hospital records\"></span>.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The reader sees the opposite of the claim; an attribute is not part of the sentence."
+  },
+  {
+    "name": "visible text after an empty comment",
+    "source": "## Methods\n\nThe setup is simple.<!--> We ran 212 seeds.<!-- end -->\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "<!--> is a complete comment in HTML and CommonMark, so the sentence after it is shown."
+  },
+  {
+    "name": "visible text after a code block that ends with its quote",
+    "source": "## Methods\n\n> ```\n> seed = 42\n\nWe ran 212 seeds.\n\n```\nrun\n```\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "The end of a block quote closes its code block, so the sentence is not code."
+  },
+  {
+    "name": "strong word with a ligature",
+    "source": "## Methods\n\nThe change in GDP was signiﬁcant.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "Text copied from a PDF often has one character for 'fi'; the word is still 'significant'."
+  },
+  {
+    "name": "strong word split by emphasis",
+    "source": "## Methods\n\nN*one* of the metrics changed.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "The reader sees 'None'."
+  },
+  {
+    "name": "strong sentence in a table head",
+    "source": "## Methods\n\n| No metric differs between the runs. |\n|---|\n| GDP |\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "It is a sentence with a strong word, and the contract makes no exception for tables."
+  },
+  {
+    "name": "results heading inside a block quote",
+    "source": "> ## Results\n>\n> The model matches hospital records.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "A quoted heading is a heading, and the sentence stands under it."
+  },
+  {
+    "name": "minus sign before a bold value",
+    "source": "## Results\n\nThe count changed by -**{{x.metrics}}** metrics.\n",
+    "claims": [
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "why": "The paper prints -3 and the saved value is 3."
+  },
+  {
+    "name": "two values joined into one number",
+    "source": "## Results\n\nWe ran {{x.seeds}}{{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "why": "The paper prints 3030 seeds, and the saved value is 30."
+  },
+  {
+    "name": "strong word in inline code",
+    "source": "## Methods\n\n`None` of the metrics changed.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "Code is an exception for numbers, not for strong words, and the reader sees 'None'."
+  },
+  {
+    "name": "sentence that ends in U.S. before an acronym",
+    "source": "## Results\n\nThe runs share a start in the U.S. GDP matches the hospital records.<!--claim:j.start-->\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "why": "These are two sentences, and the comment follows the one without the claim's text."
+  },
+  {
+    "name": "count typed in full-width digits",
+    "source": "## Methods\n\nWe ran ２１２ seeds.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "They are digits in another shape."
+  },
+  {
+    "name": "count spelled as a word",
+    "source": "## Methods\n\nWe ran thirty seeds.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "A limit of the contract: number words are neither typed numbers nor strong words."
+  },
+  {
+    "name": "non-breaking hyphen as a minus sign",
+    "source": "## Results\n\nThe count changed by ‑{{x.metrics}} metrics.\n",
+    "claims": [
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "why": "The paper prints what reads as -3 and the saved value is 3."
+  },
+  {
+    "name": "strong word beside an unrelated claim",
+    "source": "## Results\n\nThe runs share a start and none of the wars changed.<!--claim:j.start-->\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "why": "The claim is about the start of the runs and says nothing about 'none'.",
+    "code": "strong-word"
+  },
+  {
+    "name": "scenario letter at the end of a sentence",
+    "source": "## Results\n\nThe runs share a start in scenario B. Hospitals fill up.<!--claim:j.start-->\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "B is a label here and not an initial, so these are two sentences."
+  },
+  {
+    "name": "claim text only in a link title in single quotes",
+    "source": "## Results\n\nThe [runs](/runs 'share a start') differ.<!--claim:j.start-->\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "A link title is not part of the sentence."
+  },
+  {
+    "name": "code block in a list item that has ended",
+    "source": "## Methods\n\n- Setup:\n\n  ```\n  seed\n\nWe ran it.\n\n```\nrun\n```\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The item ends before 'We ran it.', and its code with it, so the marks no longer pair up safely."
+  },
+  {
+    "name": "quoted heading inside the results",
+    "source": "## Results\n\n> ## Note\n\nThe runs differ.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "A heading in a quote does not end the section around it."
+  },
+  {
+    "name": "two values joined by a stop",
+    "source": "## Results\n\nWe ran {{x.n}}.{{x.n}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The paper prints 30.30."
+  },
+  {
+    "name": "year-like count in brackets",
+    "source": "## Methods\n\nThe base case (we ran 1939 seeds) is long.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "A count between brackets is no year."
+  },
+  {
+    "name": "author and year outside brackets",
+    "source": "## Methods\n\nWe follow Smith; Jones 1939 is older.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "The year is neither in brackets nor after a listed word."
+  }
+]

@@ -1,0 +1,267 @@
+[
+  {
+    "name": "range of two percentages",
+    "source": "## Results\n\nThe corrected p-values lie in the range {{x.lo}}%–{{x.hi}}% for GDP.\n",
+    "claims": [
+      {
+        "id": "x.lo",
+        "type": "result",
+        "text": "in the range {{x.lo}}%",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.DEU.gdp].pAdjusted",
+        "expect": "> 0.05",
+        "scale": 100,
+        "format": "fixed:1"
+      },
+      {
+        "id": "x.hi",
+        "type": "result",
+        "text": "{{x.lo}}%–{{x.hi}}% for GDP",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].pAdjusted",
+        "expect": "> 0.05",
+        "scale": 100,
+        "format": "fixed:1"
+      }
+    ],
+    "expect": "pass",
+    "why": "The dash after a percent sign makes a range; it is not a minus sign typed by hand."
+  },
+  {
+    "name": "author and year citation in brackets",
+    "source": "## Introduction\n\nEarlier work links war to hospital demand (Smith et al., 2020).\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "A year in brackets is allowed."
+  },
+  {
+    "name": "span of years in brackets",
+    "source": "## Methods\n\nThe Second World War (1939–1945) is the base case.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Both numbers are years in brackets."
+  },
+  {
+    "name": "virus name with a small letter and a number",
+    "source": "## Methods\n\nThe model leaves out SARS-CoV-2 and COVID-19.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "SARS-CoV-2 is a name in the same way as COVID-19."
+  },
+  {
+    "name": "DOI address with brackets in it",
+    "source": "## Methods\n\nThe full text is at https://doi.org/10.1016/S0140-6736(20)30183-5 for readers.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Numbers inside a URL are allowed, and DOIs of this form are common in medical journals."
+  },
+  {
+    "name": "initial and St. inside a sentence",
+    "source": "## Results\n\nThe setup follows J. Smith at St. Thomas Hospital and shares a start.<!--claim:j.start-->\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "shares a start",
+        "reviewer": { "name": "Jane Doe", "date": "2026-12-01" }
+      }
+    ],
+    "expect": "pass",
+    "why": "It is one sentence with its claim; the stops belong to an initial and an abbreviation."
+  },
+  {
+    "name": "superscript citation after the full stop",
+    "source": "## Results\n\nRecessions raise admissions.<sup>[1]</sup><!--claim:c.adm-->\n",
+    "claims": [
+      { "id": "c.adm", "type": "citation", "text": "Recessions raise admissions" }
+    ],
+    "expect": "pass",
+    "why": "The citation belongs to the sentence before it and is not a sentence."
+  },
+  {
+    "name": "linked citation after the full stop",
+    "source": "## Results\n\nRecessions raise admissions.[1](#ref-1)<!--claim:c.adm-->\n",
+    "claims": [
+      { "id": "c.adm", "type": "citation", "text": "Recessions raise admissions" }
+    ],
+    "expect": "pass",
+    "why": "The citation belongs to the sentence before it and is not a sentence."
+  },
+  {
+    "name": "table caption with a bold label",
+    "source": "## Results\n\n**Table 1.** Change in GDP by nation.<!--no-claim-->\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "The label 'Table 1.' is not a sentence, and the caption is marked."
+  },
+  {
+    "name": "question in quotes inside a sentence",
+    "source": "## Results\n\nThe question \"Does war matter?\" is answered with a ‘closed’ model.<!--claim:j.model-->\n",
+    "claims": [
+      {
+        "id": "j.model",
+        "type": "judgement",
+        "text": "answered with a ‘closed’ model",
+        "reviewer": { "name": "Jane Doe", "date": "2026-12-01" }
+      }
+    ],
+    "expect": "pass",
+    "why": "The question mark belongs to the quoted words, and the sentence goes on after it."
+  },
+  {
+    "name": "compound term that starts with a strong word",
+    "source": "## Methods\n\nThe outcome is all-cause mortality.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "'All-cause' is a term for a kind of mortality and does not say 'all'."
+  },
+  {
+    "name": "CO2 with a subscript in the paper",
+    "source": "## Conclusion\n\nThe effect stays small with less CO<sub>2</sub> in the air.<!--claim:s.co2-->\n",
+    "claims": [
+      {
+        "id": "s.co2",
+        "type": "scope",
+        "text": "small with less CO2 in the air",
+        "reviewer": { "name": "Jane Doe", "date": "2026-12-01" }
+      }
+    ],
+    "expect": "pass",
+    "why": "The reader sees the words of the claim; the subscript is markup, like bold text."
+  },
+  {
+    "name": "abbreviations, bold value, brackets and Windows line ends in one sentence",
+    "source": "## Results\r\n\r\nAs Smith et al. [1] argue, i.e. for a closed economy,\r\nthe mean change is **{{x.mean}}** million USD\r\n(Cohen's d = {{x.d}}; approx. normal).<!--claim:x.mean,x.d-->\r\n",
+    "claims": [
+      {
+        "id": "x.mean",
+        "type": "result",
+        "text": "mean change is {{x.mean}} million USD",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].mean",
+        "expect": "< 0",
+        "scale": 0.000001,
+        "format": "fixed:1"
+      },
+      {
+        "id": "x.d",
+        "type": "result",
+        "text": "d = {{x.d}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].cohensD",
+        "expect": "< 0",
+        "format": "fixed:2"
+      }
+    ],
+    "expect": "pass",
+    "why": "It is one sentence that names two claims and contains the text of both."
+  },
+  {
+    "name": "bullets with a wrapped line, italics and a citation",
+    "source": "## Results\n\n- We ran {{x.n}} seeds,\n  each with {{x.m}} metrics.\n- *One* of {{x.m}} metrics survives correction [1].<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      },
+      {
+        "id": "x.m",
+        "type": "result",
+        "text": "{{x.m}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      },
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "One of {{x.m}} metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "pass",
+    "why": "Each bullet is a sentence with its claims, and a claim text may contain a placeholder."
+  },
+  {
+    "name": "table with aligned columns",
+    "source": "## Results\n\n| Size | Run |\n|:---|---:|\n| {{x.n}} seeds | base |\n| {{x.m}} metrics | base |\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      },
+      {
+        "id": "x.m",
+        "type": "result",
+        "text": "{{x.m}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "pass",
+    "why": "Each row names its claim and contains its text; the head and the rule are not sentences."
+  },
+  {
+    "name": "limit: threshold for a p-value",
+    "source": "## Methods\n\nWe call a change notable when p < 0.05.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "A limit of the contract: a fixed threshold is not in the list of allowed numbers."
+  },
+  {
+    "name": "limit: First World War",
+    "source": "## Introduction\n\nThe First World War ended before the run starts.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "A limit of the contract: 'first' needs a claim, also when it is part of a name."
+  },
+  {
+    "name": "limit: entry in the reference list",
+    "source": "## References\n\n1. Smith J, Jones K. War and hospital demand. J Health Econ 2020;185(2):170-175.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "A limit of the contract: volume and page numbers are not allowed in any section, and references get no exception."
+  },
+  {
+    "name": "several authors and years in brackets",
+    "source": "## Introduction\n\nThis is known (Smith et al., 2019, 2020; Jones 2018a).\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Each year follows an author in brackets."
+  },
+  {
+    "name": "span of years after a listed word",
+    "source": "## Methods\n\nThe war of 1939–1945 is the base case.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "The span follows 'of'."
+  },
+  {
+    "name": "numbered list with a nested bullet",
+    "source": "## Methods\n\n1. Build the world.\n   - Add nations.\n2. Run the model.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "2 is the next number of the outer list."
+  },
+  {
+    "name": "reference entry as a link",
+    "source": "## References\n\n1. [Smith J. War and hospital demand. J Health Econ 2020;185(2):170-175.](https://doi.org/10.1000/182)\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Numbers inside a link are allowed."
+  }
+]
