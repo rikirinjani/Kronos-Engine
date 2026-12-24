@@ -2,31 +2,60 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
-    branches: [main]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Deers Rock commit Kronos is tested against. Change it on purpose: the adapter edits Deers Rock's
+  # internal state, so a newer build can break it without a type error.
+  DEERS_ROCK_COMMIT: 9a3c625dfc6ef933338db2102c4131b6624750fb
 
 jobs:
-  quality:
+  reproduce:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      # The adapter imports ../Deers-Rock/dist, so the two repositories sit side by side.
+      - uses: actions/checkout@v7
         with:
-          node-version: 24
+          path: Kronos-Engine
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: rikirinjani/Deers-Rock
+          ref: ${{ env.DEERS_ROCK_COMMIT }}
+          path: Deers-Rock
+          persist-credentials: false
+          # Only src and the top-level files; the full tree is about 300 MB.
+          sparse-checkout: src
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
           cache: npm
+          cache-dependency-path: Kronos-Engine/package-lock.json
 
-      - run: npm ci
+      - name: Build Deers Rock
+        working-directory: Deers-Rock
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npx tsc
 
-      - run: npx tsc --noEmit
-        name: Type check
+      - name: Install Kronos
+        working-directory: Kronos-Engine
+        run: npm ci
 
-      - run: npx vitest run
-        name: Run tests
-
-      - run: npx tsx scripts/verify-facts.ts
-        name: Verify paper facts
-
-      - run: npx vitest run --coverage
-        name: Coverage check
+      # Type check, full test suite, verify-facts, P-003 regeneration and the sensitivity sweep.
+      - name: Reproduce
+        working-directory: Kronos-Engine
+        run: npx --yes tsx scripts/reproduce.ts
