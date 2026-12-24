@@ -80,7 +80,7 @@ Run to give the multiplier more arrivals to act on. All 20 scripts exited 0; sam
 
 **Conclusion.** No Phase F, P-004 or e4 conclusion depends on the cap among 1.4, 1.6, 2.0 and none. In the runs measured, 1.6 behaves exactly like having no cap at all in bed counts, while 1.4 does reduce admissions slightly. With only two batches on ticks above 1.6, this is thin evidence about larger caps or longer runs, and it does not show that 1.6 is the right value. A stronger test needs more patients and more hospital ticks per world tick; that is a change of experiment design and has not been run.
 
-## Check against the newest Deers Rock (2026-12-23)
+## Check against Deers Rock `7408e50`, the newest build on 2026-12-23
 
 Deers Rock `7408e50` (`epic-x-international` after PR #6, hospital layout and capacity scenarios) with this branch at `aa9048d`, one Kaggle run. Outputs: `kaggle-bench/kaggle-ci/rerun-2026-12-11/dr-7408e50/` (git-excluded).
 

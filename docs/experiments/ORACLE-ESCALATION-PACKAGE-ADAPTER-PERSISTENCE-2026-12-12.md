@@ -254,6 +254,12 @@ Still open from section 8: 1, 2, 3, 4, 5, 7 and the first part of 9. Question 6 
 
 **Owner decision, 2026-12-23.** Asked in chat: "Do you authorize the war, cap and one-tick weather rules, with 1.6 as a placeholder cap?" The owner answered: "Yes, authorize both". The question had been explained as an explicit exception to the REVIEW-PACKAGE §0 rule that lists adapter changes as not authorized, and 1.6 as the assistant's number, not based on data. This answers question 4 for these rules and question 14. It does not cover L2, the worktree step or the merge.
 
+**Worktree step, 2026-12-23.** Done at the owner's request: a separate git worktree of `e113702` (detached, no local changes) was packed and run on Kaggle with Deers Rock `7408e50`. `reproduce` passes 5/5, REPRODUCIBLE, with 371 tests. So the commit does not depend on files outside it, apart from Deers Rock and the Kaggle tooling (a 60 s test timeout and a throwaway git repository, as in the earlier runs). The worktree was removed afterwards.
+
+**Newer Deers Rock build (2026-12-24).** Commit `e113702`, plus uncommitted edits to this document only, was run on Kaggle with Deers Rock built from source at `9a3c625`, two commits after `7408e50`. Under `src` the two builds differ only in three ward-layout experiment files that Kronos does not use. Results: test suite 371 of 371; `reproduce` 5 of 5; 0 failed steps in 174,400 hospital steps, and the control with one injected failure was counted. The downloaded result files (e4, e5, e6, Phase F, the ablation and P-004, all at the default admission rate) are identical to those from the earlier failure-count run on `7408e50` except for one run timestamp. That run was packed from `8d044ce` plus the then uncommitted tests and comments of `38c0917`; the adapter differs only in comments. The runs with `DR_ADMISSION_PROB=1` were compared by step and failure counts only.
+
+**Scope of a merge.** The branch also carries 20 earlier commits that are not on `master` (up to `2068cd1`: EXP-001, EXP-002, Phase F, audits, papers, the Zenodo package). This package and its reviews do not cover them, except that the adapter work builds on them.
+
 ### Answers
 
 | Question | Answer |
@@ -284,4 +290,4 @@ Rule 11.1; Deers Rock internals beyond the parts read for this work; the raw out
 
 ### Left to the owner
 
-L2, the worktree step, the merge, contacting Deers Rock, and whether to ask for a fresh, independent review.
+L2, the merge, contacting Deers Rock, and whether to ask for a fresh, independent review.
