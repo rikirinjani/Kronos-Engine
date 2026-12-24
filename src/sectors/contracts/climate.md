@@ -22,7 +22,7 @@
 ## Events Handled
 | Event | Origin | Effect |
 |-------|--------|--------|
-| economy.gdp_shift | economy | Adjusts annualEmissions |
+| economy.gdp_shift | economy | Adds gdpDelta (USD) x 6.3e-13 Gt/USD to annualEmissions |
 
 ## Invariants
 1. co2Concentration never decreases

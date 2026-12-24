@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGeopoliticsSector } from "../../sectors/geopolitics.js";
-import { createClimateSector } from "../../sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../../sectors/climate.js";
 import { createEconomySector } from "../../sectors/economy.js";
 import { createTechnologySector } from "../../sectors/technology.js";
 import { deersRockAdapter } from "../../sectors/deers-rock-adapter.js";
@@ -62,7 +62,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number): Sector[] {
   return [
-    createGeopoliticsSector(), createClimateSector(), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed), createExp001ObserverSector(),
   ];
 }

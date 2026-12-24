@@ -3,7 +3,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { createGeopoliticsSector } from "../../sectors/geopolitics.js";
-import { createClimateSector } from "../../sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../../sectors/climate.js";
 import { createEconomySector } from "../../sectors/economy.js";
 import { createTechnologySector } from "../../sectors/technology.js";
 import { createSentinels } from "../../sectors/deers-rock-adapter.js";
@@ -66,7 +66,7 @@ for (const seed of seeds) {
   resetUniverseCounter(); resetBranchCounter(); resetRewindCounter();
   const era = loadEraState();
   const configs = buildConfigs(era);
-  const sectors: Sector[] = [createGeopoliticsSector(), createClimateSector(), createEconomySector(), createTechnologySector(), ...createSentinels(allHospitals, seed)];
+  const sectors: Sector[] = [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(), ...createSentinels(allHospitals, seed)];
   const sm = new Map(sectors.map(s => [s.id, s]));
   const w = createWorld(sectors, configs, { seed });
   const rp = createRewindPoint(w, "preseeded", { label: "COVID-19" });

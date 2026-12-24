@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGeopoliticsSector } from "../src/sectors/geopolitics.js";
-import { createClimateSector } from "../src/sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../src/sectors/climate.js";
 import { createEconomySector } from "../src/sectors/economy.js";
 import { createTechnologySector } from "../src/sectors/technology.js";
 import { deersRockAdapter } from "../src/sectors/deers-rock-adapter.js";
@@ -64,7 +64,7 @@ function buildConfigs(era: EraState, co2: number): Record<string, Record<string,
 }
 
 function sectors(): Sector[] {
-  return [createGeopoliticsSector(), createClimateSector(), createEconomySector(), createTechnologySector(), deersRockAdapter({ ...TARGET }, SEED)];
+  return [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(), deersRockAdapter({ ...TARGET }, SEED)];
 }
 
 resetUniverseCounter();

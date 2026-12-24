@@ -20,7 +20,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGeopoliticsSector } from "../../sectors/geopolitics.js";
-import { createClimateSector } from "../../sectors/climate.js";
+import { createClimateSector, LEGACY_EMISSIONS_PER_USD } from "../../sectors/climate.js";
 import { createEconomySector } from "../../sectors/economy.js";
 import { createTechnologySector } from "../../sectors/technology.js";
 import { createEnergySector } from "../../sectors/energy.js";
@@ -364,7 +364,7 @@ function runArm(
   // Sector order: trigger must come BEFORE sentinel so sentinel sees the event
   const sectors: Sector[] = [
     createGeopoliticsSector(),
-    createClimateSector(),
+    createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
     createEconomySector(),
     createTechnologySector(),
     createEnergySector(),
