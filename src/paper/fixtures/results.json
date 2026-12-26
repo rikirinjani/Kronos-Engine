@@ -1,0 +1,10 @@
+{
+  "n": 30,
+  "observedSignificant": 19,
+  "observedSignificantFDR": 1,
+  "metrics": [
+    { "path": "nations.USA.gdp", "mean": -24876172.42, "cohensD": -0.04, "pAdjusted": 0.9088, "significantFDR": false },
+    { "path": "nations.DEU.gdp", "mean": -35659810.59, "cohensD": -0.09, "pAdjusted": 0.8672, "significantFDR": false },
+    { "path": "wars.W-1939-01.casualties", "mean": -11072666.67, "cohensD": -1.46, "pAdjusted": 0.0000024, "significantFDR": true }
+  ]
+}

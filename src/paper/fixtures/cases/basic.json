@@ -1,0 +1,908 @@
+[
+  {
+    "name": "placeholder names its own claim",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "pass",
+    "why": "n is 30, and {{x.seeds}} tags the sentence."
+  },
+  {
+    "name": "claim comment after a sentence",
+    "source": "## Results\n\nOne of {{x.metrics}} metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "One of {{x.metrics}} metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      },
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "pass",
+    "why": "The comment names x.fdr, the placeholder names x.metrics."
+  },
+  {
+    "name": "comment naming two claims",
+    "source": "## Results\n\nThe runs share a start and differ later.<!--claim:j.start,j.later-->\n",
+    "claims": [
+      {
+        "id": "j.start",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      },
+      {
+        "id": "j.later",
+        "type": "judgement",
+        "text": "differ later",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "Both ids in the list count as used."
+  },
+  {
+    "name": "claims file is not a list",
+    "source": "## Methods\n\nWe ran the model.\n",
+    "claims": "not a list",
+    "expect": "fail",
+    "code": "bad-claims-file",
+    "why": "Neither an array nor an object with a claims array."
+  },
+  {
+    "name": "claim without a type",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "type is required."
+  },
+  {
+    "name": "claim of an unknown type",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "guess",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "Only five types exist."
+  },
+  {
+    "name": "claim with an invalid id",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      },
+      {
+        "id": "X Seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "Capitals and spaces are not allowed in an id."
+  },
+  {
+    "name": "claim without text",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "text is required."
+  },
+  {
+    "name": "result claim without a rule",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "expect is required for a result."
+  },
+  {
+    "name": "result claim with a rule that cannot be read",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "about 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "No operator."
+  },
+  {
+    "name": "two claims with one id",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      },
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "duplicate-claim",
+    "why": "ids are unique."
+  },
+  {
+    "name": "comment names an unknown claim",
+    "source": "## Results\n\nThe runs differ.<!--claim:x.nope-->\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "unknown-claim",
+    "why": "No entry has this id."
+  },
+  {
+    "name": "claim that the paper never uses",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      },
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "code": "unused-claim",
+    "why": "x.metrics appears nowhere."
+  },
+  {
+    "name": "result file does not exist",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/missing.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-source",
+    "why": "No such file."
+  },
+  {
+    "name": "result file outside the repository",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "../outside.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-source",
+    "why": "The source must be inside the repository."
+  },
+  {
+    "name": "result file is not JSON",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/README.md",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-source",
+    "why": "The file exists but is Markdown."
+  },
+  {
+    "name": "value picked from a list by field",
+    "source": "## Results\n\nThe effect size is {{x.d}} for GDP.\n",
+    "claims": [
+      {
+        "id": "x.d",
+        "type": "result",
+        "text": "effect size is {{x.d}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].cohensD",
+        "expect": "== -0.04",
+        "format": "fixed:2"
+      }
+    ],
+    "expect": "pass",
+    "why": "The filter value itself contains dots."
+  },
+  {
+    "name": "count of list entries by field",
+    "source": "## Results\n\nWe count {{x.hit}} hit.\n",
+    "claims": [
+      {
+        "id": "x.hit",
+        "type": "result",
+        "text": "{{x.hit}} hit",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[significantFDR=true].length",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "pass",
+    "why": "One entry has significantFDR true."
+  },
+  {
+    "name": "value path does not exist",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "numberOfSeeds",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "No such field."
+  },
+  {
+    "name": "filter matches no entry",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.XYZ.gdp].mean",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "No metric has this path."
+  },
+  {
+    "name": "value is not a number",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "The path leads to a list."
+  },
+  {
+    "name": "rule compares two values of one file",
+    "source": "## Results\n\nWe count {{x.hit}} hit.\n",
+    "claims": [
+      {
+        "id": "x.hit",
+        "type": "result",
+        "text": "{{x.hit}} hit",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== $metrics[significantFDR=true].length"
+      }
+    ],
+    "expect": "pass",
+    "why": "Both are 1."
+  },
+  {
+    "name": "rule comparing two values fails",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== $metrics.length"
+      }
+    ],
+    "expect": "fail",
+    "code": "contradicted",
+    "why": "30 is not 3."
+  },
+  {
+    "name": "changed digit in the rule",
+    "source": "## Results\n\nWe ran {{x.seeds}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.seeds",
+        "type": "result",
+        "text": "{{x.seeds}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 31"
+      }
+    ],
+    "expect": "fail",
+    "code": "contradicted",
+    "why": "n is 30."
+  },
+  {
+    "name": "flipped sign in the rule",
+    "source": "## Results\n\nThe effect size is {{x.d}} for GDP.\n",
+    "claims": [
+      {
+        "id": "x.d",
+        "type": "result",
+        "text": "effect size is {{x.d}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].cohensD",
+        "expect": "== 0.04",
+        "format": "fixed:2"
+      }
+    ],
+    "expect": "fail",
+    "code": "contradicted",
+    "why": "The saved value is -0.04."
+  },
+  {
+    "name": "'none' with an honest-looking rule",
+    "source": "## Results\n\nNone of {{x.metrics}} metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "None of {{x.metrics}} metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 0"
+      },
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "code": "contradicted",
+    "why": "One metric survives."
+  },
+  {
+    "name": "'none' in paper and claim, rule unchanged",
+    "source": "## Results\n\nNone of {{x.metrics}} metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "None of {{x.metrics}} metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      },
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "'None' needs == 0."
+  },
+  {
+    "name": "'exactly one' for a value of three",
+    "source": "## Results\n\nWe kept exactly one metric.<!--claim:x.m-->\n",
+    "claims": [
+      {
+        "id": "x.m",
+        "type": "result",
+        "text": "exactly one metric",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "'exactly one' needs == 1."
+  },
+  {
+    "name": "'a single' for a value of three",
+    "source": "## Results\n\nWe kept a single metric.<!--claim:x.m-->\n",
+    "claims": [
+      {
+        "id": "x.m",
+        "type": "result",
+        "text": "a single metric",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "'a single' needs == 1."
+  },
+  {
+    "name": "quantity words inside longer words",
+    "source": "## Results\n\nThe nominal and abandoned set has {{x.metrics}} metrics.\n",
+    "claims": [
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "nominal and abandoned set has {{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "pass",
+    "why": "'no' in nominal and 'one' in abandoned are not quantity words."
+  },
+  {
+    "name": "scope claim with a reviewer",
+    "source": "## Conclusion\n\nThe model is not calibrated against hospital records.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "A named person and a date."
+  },
+  {
+    "name": "reviewer without a valid date",
+    "source": "## Conclusion\n\nThe model is not calibrated against hospital records.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "last week"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "The date must be YYYY-MM-DD."
+  },
+  {
+    "name": "reviewer without a name",
+    "source": "## Conclusion\n\nThe model is not calibrated against hospital records.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "A name is needed."
+  },
+  {
+    "name": "AI as reviewer",
+    "source": "## Conclusion\n\nThe model is not calibrated against hospital records.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Claude Opus",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "An AI never counts as the person."
+  },
+  {
+    "name": "code claim with a real test",
+    "source": "## Methods\n\nHere one world tick is one year in geopolitics and climate.<!--claim:code.tick-->\n",
+    "claims": [
+      {
+        "id": "code.tick",
+        "type": "code",
+        "text": "one world tick is one year in geopolitics and climate",
+        "test": {
+          "file": "src/integration/tick-length.test.ts",
+          "name": "one world tick is one year in geopolitics and climate"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "Not run here, so the claim is not-checked, which is no problem outside a release."
+  },
+  {
+    "name": "code claim whose test file is missing",
+    "source": "## Methods\n\nHere one world tick is one year in geopolitics and climate.<!--claim:code.tick-->\n",
+    "claims": [
+      {
+        "id": "code.tick",
+        "type": "code",
+        "text": "one world tick is one year in geopolitics and climate",
+        "test": {
+          "file": "src/integration/no-such.test.ts",
+          "name": "x"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "No such file."
+  },
+  {
+    "name": "code claim whose test title is missing",
+    "source": "## Methods\n\nHere one world tick is one year in geopolitics and climate.<!--claim:code.tick-->\n",
+    "claims": [
+      {
+        "id": "code.tick",
+        "type": "code",
+        "text": "one world tick is one year in geopolitics and climate",
+        "test": {
+          "file": "src/integration/tick-length.test.ts",
+          "name": "one world tick is one day"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "The file has no test with this title."
+  },
+  {
+    "name": "allowed names, citations and references",
+    "source": "## Methods\n\nEarlier work [1], [2,3] and [4-6] covers COVID-19 and CO2.\n\nSection 2.1, Figure 3, Table 4 and Equation 5 describe P-003 and Phase 2.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Each number is on the allowed list."
+  },
+  {
+    "name": "allowed years",
+    "source": "## Methods\n\nThe war ran from 1939 to 1945. Records exist since 1850, and the last came in 2020. The treaty (1919) came before.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Each year follows a listed word or stands in brackets."
+  },
+  {
+    "name": "allowed list numbering",
+    "source": "## Methods\n\n1. Build the world.\n2. Run the model.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "List numbers are not claims."
+  },
+  {
+    "name": "numbers in headings, code, links and comments",
+    "source": "## 3 Methods for 2 worlds\n\nUse `seed = 42` or [run 7](https://example.org/7). See https://example.org/30 for more.\n\n```\nseeds = 30\n```\n\n<!-- read 12 times -->\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "None of these is prose."
+  },
+  {
+    "name": "count typed by hand",
+    "source": "## Methods\n\nWe ran 30 seeds.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "Correct today, but nothing keeps it so."
+  },
+  {
+    "name": "count typed next to an allowed name",
+    "source": "## Discussion\n\nP-004 has 212 metrics.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "P-004 is a name, 212 is not."
+  },
+  {
+    "name": "thousands typed by hand",
+    "source": "## Methods\n\nWe tested 1,233 metrics.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "A separator does not hide the number."
+  },
+  {
+    "name": "percentage typed by hand",
+    "source": "## Methods\n\nPrices rose by 5% there.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "5 is not a year."
+  },
+  {
+    "name": "year-like count typed by hand",
+    "source": "## Methods\n\nWe tested 1939 metrics.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "No listed word stands before it."
+  },
+  {
+    "name": "number outside the year range",
+    "source": "## Methods\n\nThe run ends in 2500.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "Years stop at 2100."
+  },
+  {
+    "name": "sentence marked as no claim",
+    "source": "## Results\n\nWe now describe the runs.<!--no-claim-->\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "The mark is enough without a strong word."
+  },
+  {
+    "name": "untagged sentence outside the strict sections",
+    "source": "## Results\n\nWe now describe the runs.<!--no-claim-->\n\n## Discussion\n\nThe runs differ.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "The next heading of the same level ends Results."
+  },
+  {
+    "name": "untagged sentence in the results",
+    "source": "## 4 RESULTS and analysis\n\nThe runs differ.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "The heading contains 'results' in capitals."
+  },
+  {
+    "name": "untagged sentence in the abstract",
+    "source": "## Abstract\n\nThe runs differ.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "The abstract is strict."
+  },
+  {
+    "name": "untagged sentence in a subsection of the conclusion",
+    "source": "## Conclusion\n\n### Outlook\n\nThe runs differ.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "Subsections are included."
+  },
+  {
+    "name": "untagged sentence after a tagged one",
+    "source": "## Results\n\nWe now describe the runs.<!--no-claim--> The runs differ.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "A mark covers one sentence."
+  },
+  {
+    "name": "strong word with a claim",
+    "source": "## Discussion\n\nThe approach is always reviewed.<!--claim:j.rev-->\n",
+    "claims": [
+      {
+        "id": "j.rev",
+        "type": "judgement",
+        "text": "always reviewed",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "The claim carries the strong word."
+  },
+  {
+    "name": "strong words inside longer words",
+    "source": "## Discussion\n\nSmall overall shifts are notable and commonly known.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "all, no and only are parts of other words here."
+  },
+  {
+    "name": "strong word marked as no claim",
+    "source": "## Results\n\nThis proves the point.<!--no-claim-->\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "no-claim is not enough."
+  },
+  {
+    "name": "strong word outside the strict sections",
+    "source": "## Introduction\n\nThe engine was validated.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "The rule holds in every section."
+  },
+  {
+    "name": "text matches despite case, spaces and a line break",
+    "source": "## Results\n\nThe  MODEL is\nNot calibrated  against hospital records.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "Case and extra spaces are ignored."
+  },
+  {
+    "name": "paper says something else than the claim",
+    "source": "## Conclusion\n\nThe model is calibrated.<!--claim:s.cal-->\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim's text is not in the sentence."
+  },
+  {
+    "name": "'one' changed to 'none' in the paper only",
+    "source": "## Results\n\nNone of {{x.metrics}} metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "One of {{x.metrics}} metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      },
+      {
+        "id": "x.metrics",
+        "type": "result",
+        "text": "{{x.metrics}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics.length",
+        "expect": "== 3"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "'None of' contains the letters 'one of', so a plain substring search misses this."
+  },
+  {
+    "name": "placeholder of a claim that has no value",
+    "source": "## Conclusion\n\nThe model is not calibrated against hospital records {{s.cal}}.\n",
+    "claims": [
+      {
+        "id": "s.cal",
+        "type": "scope",
+        "text": "not calibrated against hospital records",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "Only result claims have a value."
+  }
+]

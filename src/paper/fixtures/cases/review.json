@@ -1,0 +1,1142 @@
+[
+  {
+    "name": "second use of a covered strong word",
+    "source": "## Results\n\n{{x.sig}} metrics are significant and the fall in GDP is significant.\n",
+    "claims": [
+      {
+        "id": "x.sig",
+        "type": "result",
+        "text": "{{x.sig}} metrics are significant",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "The claim covers only its own wording."
+  },
+  {
+    "name": "second strong word beside a tagged claim",
+    "source": "## Results\n\nThe runs share a start and the fall in GDP is significant.<!--claim:j.s-->\n",
+    "claims": [
+      {
+        "id": "j.s",
+        "type": "judgement",
+        "text": "The runs share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "A claim comment covers only what the claim says."
+  },
+  {
+    "name": "strong word inside the claim's wording",
+    "source": "## Results\n\n{{x.sig}} metrics are significant before correction.\n",
+    "claims": [
+      {
+        "id": "x.sig",
+        "type": "result",
+        "text": "{{x.sig}} metrics are significant",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "The word is part of the claim."
+  },
+  {
+    "name": "negation in front of the claim",
+    "source": "## Conclusion\n\nThe model is not a useful teaching tool.<!--claim:j.t-->\n",
+    "claims": [
+      {
+        "id": "j.t",
+        "type": "judgement",
+        "text": "a useful teaching tool",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The sentence says the opposite."
+  },
+  {
+    "name": "negation that belongs to the claim",
+    "source": "## Conclusion\n\nThe model is not calibrated.<!--claim:j.t-->\n",
+    "claims": [
+      {
+        "id": "j.t",
+        "type": "judgement",
+        "text": "not calibrated",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "The claim itself says not."
+  },
+  {
+    "name": "claim text that is only a placeholder",
+    "source": "## Methods\n\nThe model matches {{x.n}} hospitals.\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "Any sentence around the number would match."
+  },
+  {
+    "name": "numbered footnote",
+    "source": "## Methods\n\nThe runs share a start.[^1]\n\n[^1]: Both use the same world.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Footnote marks are not numbers in the text."
+  },
+  {
+    "name": "number typed in a footnote",
+    "source": "## Methods\n\nThe runs share a start.[^1]\n\n[^1]: Both use 212 metrics.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "The footnote's text is read."
+  },
+  {
+    "name": "URL in a table without spaces",
+    "source": "## Methods\n\n|Data|Seeds|\n|---|---|\n|https://example.org/a|212|\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "hand-typed-number",
+    "why": "The next cell is not part of the URL."
+  },
+  {
+    "name": "no space before an acronym",
+    "source": "## Results\n\nThe runs share a start.GDP matches the hospital records.<!--claim:j.s-->\n",
+    "claims": [
+      {
+        "id": "j.s",
+        "type": "judgement",
+        "text": "share a start",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "Two sentences; the claim belongs to the first."
+  },
+  {
+    "name": "minus sign with a space",
+    "source": "## Methods\n\nThe count changed by − {{x.n}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "small value rounded to zero",
+    "source": "## Methods\n\nThe value is {{x.p}} here.\n",
+    "claims": [
+      {
+        "id": "x.p",
+        "type": "result",
+        "text": "The value is {{x.p}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=wars.W-1939-01.casualties].pAdjusted",
+        "expect": "< 0.05",
+        "format": "fixed:2"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "The value is not 0."
+  },
+  {
+    "name": "number in an HTML attribute",
+    "source": "## Methods\n\nThe plot shows both runs.\n\n<img src=\"plot.png\" width=\"600\">\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "A reader does not see it."
+  },
+  {
+    "name": "review date in the future",
+    "source": "## Conclusion\n\nIt is a teaching tool.<!--claim:j.t-->\n",
+    "claims": [
+      {
+        "id": "j.t",
+        "type": "judgement",
+        "text": "a teaching tool",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2999-01-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "The review has not happened."
+  },
+  {
+    "name": "test title built from a variable",
+    "source": "## Methods\n\nThe run uses many seeds.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "uses many seeds",
+        "test": {
+          "file": "src/experiment/experiments/p003-calibrated.test.ts",
+          "name": "runs ${seedCount} seeds and saves output"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "Vitest never reports this title."
+  },
+  {
+    "name": "&mdash; with spaces before a value",
+    "source": "## Methods\n\nThe sample was small &mdash; {{x.n}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "pass",
+    "why": "A dash is punctuation."
+  },
+  {
+    "name": "&minus; with spaces before a value",
+    "source": "## Methods\n\nThe sample was small &minus; {{x.n}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "A minus sign changes the value."
+  },
+  {
+    "name": "value used again outside its claim",
+    "source": "## Results\n\n{{x.sig}} metrics are significant before correction and {{x.sig}} survive BH-FDR.\n",
+    "claims": [
+      {
+        "id": "x.sig",
+        "type": "result",
+        "text": "{{x.sig}} metrics are significant",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The second statement is false: one survives."
+  },
+  {
+    "name": "value used twice inside claims",
+    "source": "## Results\n\n{{x.sig}} metrics are significant, and {{x.sig}} metrics are significant again.\n",
+    "claims": [
+      {
+        "id": "x.sig",
+        "type": "result",
+        "text": "{{x.sig}} metrics are significant",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "Both uses are the claim's wording."
+  },
+  {
+    "name": "'not one' with a rule for one",
+    "source": "## Results\n\nNot one of the metrics survives.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "Not one of the metrics survives",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "Not one is none."
+  },
+  {
+    "name": "'more than one'",
+    "source": "## Results\n\nMore than one of the metrics survives.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "More than one of the metrics survives",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "One is not more than one."
+  },
+  {
+    "name": "'none' with a loose rule",
+    "source": "## Results\n\nNone of the metrics survives.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "None of the metrics survives",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "<= 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "The rule must say == 0."
+  },
+  {
+    "name": "strong word with a superscript tag",
+    "source": "## Methods\n\nThe change in GDP was significant<sup>a</sup>.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "A footnote mark does not hide the word."
+  },
+  {
+    "name": "strong word with a superscript digit",
+    "source": "## Methods\n\nThe change in GDP was significant¹ in both runs.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "A footnote mark does not hide the word."
+  },
+  {
+    "name": "negation with an HTML apostrophe",
+    "source": "## Conclusion\n\nThe model isn&rsquo;t a useful teaching tool.<!--claim:j.t-->\n",
+    "claims": [
+      {
+        "id": "j.t",
+        "type": "judgement",
+        "text": "a useful teaching tool",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The sentence says the opposite."
+  },
+  {
+    "name": "negation with brackets",
+    "source": "## Conclusion\n\nThe model is not (yet) a useful teaching tool.<!--claim:j.t-->\n",
+    "claims": [
+      {
+        "id": "j.t",
+        "type": "judgement",
+        "text": "a useful teaching tool",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The sentence says the opposite."
+  },
+  {
+    "name": "HTML code inside a strong word",
+    "source": "## Methods\n\nThe change in GDP was signif&zwnj;icant.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "strong-word",
+    "why": "The code is invisible."
+  },
+  {
+    "name": "unknown HTML code",
+    "source": "## Methods\n\nThe change was signi&filig;cant.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The check cannot read it."
+  },
+  {
+    "name": "two citations after a stop",
+    "source": "## Results\n\nOne metric survives correction.[1][2] The engine reproduces the historical record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim belongs to the first sentence."
+  },
+  {
+    "name": "hard line break after a stop",
+    "source": "## Results\n\nOne metric survives correction.\\\nThe engine reproduces the historical record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "Two sentences."
+  },
+  {
+    "name": "fixed space after a stop",
+    "source": "## Results\n\nOne metric survives correction.&nbsp;The engine reproduces the historical record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "Two sentences."
+  },
+  {
+    "name": "rows of an HTML table",
+    "source": "## Results\n\n<table>\n<tr><td>One metric survives correction</td></tr>\n<tr><td>The engine reproduces the record</td></tr>\n</table>\n<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "The claim belongs to the last row."
+  },
+  {
+    "name": "settings block with an abstract",
+    "source": "---\ntitle: Kronos\nabstract: The engine reproduces the record.\n---\n\n# Introduction\n\nThis paper describes the engine.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The abstract would not be read."
+  },
+  {
+    "name": "HTML heading",
+    "source": "<h2>Results</h2>\n\nThe engine reproduces the historical record.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The section would not be checked."
+  },
+  {
+    "name": "two footnotes without stops",
+    "source": "## Results\n\n[^1]: One metric survives correction\n[^2]: The engine reproduces the record <!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "Each footnote is a text of its own."
+  },
+  {
+    "name": "no space after a value",
+    "source": "## Results\n\nThe number that survives is {{x.fdr}}.The engine reproduces the historical record.\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "The number that survives is {{x.fdr}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "untagged-sentence",
+    "why": "Two sentences."
+  },
+  {
+    "name": "minus sign before a currency code",
+    "source": "## Methods\n\nThe gap was −US${{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "minus sign before an escaped dollar sign",
+    "source": "## Methods\n\nThe gap was -\\${{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "minus sign before an HTML euro sign",
+    "source": "## Methods\n\nThe gap was −&euro;{{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "minus sign before a currency name",
+    "source": "## Methods\n\nThe gap was −USD {{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "typed % after a count",
+    "source": "## Methods\n\nIn this run {{x.g}}% of metrics changed.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "of metrics changed",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "19 is a count."
+  },
+  {
+    "name": "escaped % after a percentage",
+    "source": "## Methods\n\nThe corrected value is {{x.p}}\\% for GDP.\n",
+    "claims": [
+      {
+        "id": "x.p",
+        "type": "result",
+        "text": "the corrected value is",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].pAdjusted",
+        "expect": "> 0.05",
+        "format": "percent:1"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "It would print two."
+  },
+  {
+    "name": "HTML codes in figure numbers and years",
+    "source": "## Methods\n\nFigure&nbsp;2 shows the war of 1939&ndash;1945 [1&ndash;3].\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "Both forms are allowed."
+  },
+  {
+    "name": "reference-style link with numbers",
+    "source": "## Results\n\nThe [saved run 7][kronos-2] has {{x.n}} seeds.\n\n[kronos-2]: https://example.org/7\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "The saved run 7 has {{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "pass",
+    "why": "Numbers in links are allowed."
+  },
+  {
+    "name": "dash after a closing bracket",
+    "source": "## Methods\n\nThe screen (see Table 2)—{{x.g}} metrics—was run.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "{{x.g}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "The dash is punctuation."
+  },
+  {
+    "name": "strong word in a claim with a URL",
+    "source": "## Methods\n\nAll code is available at https://example.org/kronos-engine.<!--claim:j.c-->\n",
+    "claims": [
+      {
+        "id": "j.c",
+        "type": "judgement",
+        "text": "All code is available at https://example.org/kronos-engine",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "The word is in the claim."
+  },
+  {
+    "name": "climate scenario names",
+    "source": "## Methods\n\nThe future follows SSP2-4.5 or RCP4.5, with emissions in tCO2.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "These are names."
+  },
+  {
+    "name": "unknown field in an entry",
+    "source": "## Methods\n\nWe ran {{x.n}} seeds.\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "{{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30",
+        "fromat": "integer"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-claim",
+    "why": "A typing error must not be ignored."
+  },
+  {
+    "name": "test title: plain test",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "plain test"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "It runs."
+  },
+  {
+    "name": "test title: skipped test",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "skipped test"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "It does not run under this title."
+  },
+  {
+    "name": "test title: todo test",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "todo test"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "It does not run under this title."
+  },
+  {
+    "name": "test title: skipped by option",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "skipped by option"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "It does not run under this title."
+  },
+  {
+    "name": "test title: inside a skipped group",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "inside a skipped group"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "It does not run under this title."
+  },
+  {
+    "name": "test title: counts %i steps",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "counts %i steps"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "It does not run under this title."
+  },
+  {
+    "name": "test title: second group > after a regular expression",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "second group > after a regular expression"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "It runs."
+  },
+  {
+    "name": "mark after a stop: ¹",
+    "source": "## Results\n\nOne metric survives correction.¹ The engine reproduces the record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim belongs to the first sentence."
+  },
+  {
+    "name": "mark after a stop: ¹⁻³",
+    "source": "## Results\n\nOne metric survives correction.¹⁻³ The engine reproduces the record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim belongs to the first sentence."
+  },
+  {
+    "name": "mark after a stop: ¹,²",
+    "source": "## Results\n\nOne metric survives correction.¹,² The engine reproduces the record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim belongs to the first sentence."
+  },
+  {
+    "name": "mark after a stop: †",
+    "source": "## Results\n\nOne metric survives correction.† The engine reproduces the record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim belongs to the first sentence."
+  },
+  {
+    "name": "mark after a stop: \\*",
+    "source": "## Results\n\nOne metric survives correction.\\* The engine reproduces the record.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "one metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim belongs to the first sentence."
+  },
+  {
+    "name": "minus sign before '−€ '",
+    "source": "## Methods\n\nThe gap was −€ {{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "minus sign before '−US$ '",
+    "source": "## Methods\n\nThe gap was −US$ {{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "minus sign before '−JPY '",
+    "source": "## Methods\n\nThe gap was −JPY {{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "minus sign after a range dash",
+    "source": "## Methods\n\nThe gap was {{x.g}}–−{{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "the gap was",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The saved value is positive."
+  },
+  {
+    "name": "'not only one'",
+    "source": "## Results\n\nNot only one metric survives.<!--claim:x.f-->\n",
+    "claims": [
+      {
+        "id": "x.f",
+        "type": "result",
+        "text": "Not only one metric survives",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "quantity-word",
+    "why": "It says more than one."
+  },
+  {
+    "name": "unknown HTML code in a link",
+    "source": "## Methods\n\nThe change was [signi&filig;cant](https://example.org/run).\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The check cannot read it."
+  },
+  {
+    "name": "settings block that starts with a comment",
+    "source": "---\n# settings\ntitle: Kronos\nabstract: The engine works.\n---\n\n# Introduction\n\nThis is the engine.\n",
+    "claims": [],
+    "expect": "fail",
+    "code": "bad-placeholder",
+    "why": "The abstract would not be read."
+  },
+  {
+    "name": "value in brackets after 'not'",
+    "source": "## Methods\n\nCasualties fall and GDP does not (adjusted p = {{x.p}}).\n",
+    "claims": [
+      {
+        "id": "x.p",
+        "type": "result",
+        "text": "adjusted p = {{x.p}}",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].pAdjusted",
+        "expect": "> 0.05",
+        "format": "fixed:2"
+      }
+    ],
+    "expect": "pass",
+    "why": "The negation belongs to the clause before."
+  },
+  {
+    "name": "footnote tag after a claim",
+    "source": "## Results\n\n{{x.sig}} metrics are significant<sup>a</sup>.\n",
+    "claims": [
+      {
+        "id": "x.sig",
+        "type": "result",
+        "text": "{{x.sig}} metrics are significant",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "The mark is not part of the word."
+  },
+  {
+    "name": "superscript after a claim",
+    "source": "## Results\n\n{{x.sig}} metrics are significant¹ before correction.\n",
+    "claims": [
+      {
+        "id": "x.sig",
+        "type": "result",
+        "text": "{{x.sig}} metrics are significant",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "The mark is not part of the word."
+  },
+  {
+    "name": "R&D before a semicolon",
+    "source": "## Methods\n\nThe model leaves out R&D; it has one sector.\n",
+    "claims": [],
+    "expect": "pass",
+    "why": "This is not an HTML code."
+  },
+  {
+    "name": "long dash after a straight quote",
+    "source": "## Methods\n\nWe call this \"the screen\"—{{x.m}} metrics in total.\n",
+    "claims": [
+      {
+        "id": "x.m",
+        "type": "result",
+        "text": "{{x.m}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "The dash is punctuation."
+  },
+  {
+    "name": "plus or minus",
+    "source": "## Methods\n\nThe range is +/-{{x.m}} metrics.\n",
+    "claims": [
+      {
+        "id": "x.m",
+        "type": "result",
+        "text": "{{x.m}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "Both signs are meant."
+  },
+  {
+    "name": "escaped dollar sign",
+    "source": "## Methods\n\nThe gap was US\\${{x.g}} billion.\n",
+    "claims": [
+      {
+        "id": "x.g",
+        "type": "result",
+        "text": "The gap was US${{x.g}} billion",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      }
+    ],
+    "expect": "pass",
+    "why": "A reader does not see the backslash."
+  },
+  {
+    "name": "test title: runs by option",
+    "source": "## Methods\n\nHere the clock moves.<!--claim:c.t-->\n",
+    "claims": [
+      {
+        "id": "c.t",
+        "type": "code",
+        "text": "the clock moves",
+        "test": {
+          "file": "src/paper/fixtures/titles.test.ts",
+          "name": "runs by option"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "skip is false."
+  }
+]
