@@ -69,7 +69,7 @@ function sectors(): Sector[] {
 
 resetUniverseCounter();
 const era = loadEraState();
-const world = createWorld(sectors(), buildConfigs(era, CONTROL_CO2), { seed: SEED });
+const world = createWorld(sectors(), buildConfigs(era, CONTROL_CO2), { seed: SEED, randomNumbers: "shared" });
 
 console.log("=== CROSS-SECTOR COUPLING MICRO-DIAGNOSTIC ===");
 console.log(`seed=${SEED} horizon=${HORIZON} co2=${CONTROL_CO2} sectors=geopolitics,climate,economy,technology,dr-adapter`);

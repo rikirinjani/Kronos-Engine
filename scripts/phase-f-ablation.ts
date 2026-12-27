@@ -130,7 +130,7 @@ function runOne(seed: number, ablId: AblationId): TickRow[] {
   const abl = ABLATIONS[ablId];
   resetUniverseCounter();
   const era = loadEraState();
-  const world = createWorld(buildSectors(abl, seed), buildConfigs(era, 280), { seed });
+  const world = createWorld(buildSectors(abl, seed), buildConfigs(era, 280), { seed, randomNumbers: "shared" });
   const rows: TickRow[] = [];
   let prevGdpTotal = NaN;
   let prevWeatherCount = 0;

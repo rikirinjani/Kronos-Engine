@@ -111,7 +111,7 @@ interface ArmResult {
 function runArm(seed: number, co2: number, arm: string): ArmResult {
   resetUniverseCounter();
   const era = loadEraState();
-  const world = createWorld(createSectors(seed), buildSectorConfigs(era, co2), { seed });
+  const world = createWorld(createSectors(seed), buildSectorConfigs(era, co2), { seed, randomNumbers: "shared" });
   const rows: TickRow[] = [];
   const weatherTicks: number[] = [];
   let adapterEventCount = 0;

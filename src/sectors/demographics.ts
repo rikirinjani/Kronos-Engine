@@ -1,4 +1,5 @@
 import type { Sector, SectorState, WorldContext, TickHandler } from "./types.js";
+import { draw } from "./draw.js";
 import { DEMOGRAPHICS_EVENTS, GEOPOLITICS_EVENTS, ECONOMY_EVENTS, publishTyped } from "./events.js";
 
 export interface DemographicsNationState {
@@ -130,23 +131,23 @@ export function createDemographicsSector(): Sector {
       year += 1;
 
       for (const [id, n] of Object.entries(s.nations)) {
-        const birthNoise = (rng.next() - 0.5) * 0.4;
-        const deathNoise = (rng.next() - 0.5) * 0.3;
+        const birthNoise = (draw(rng, id, "birth") - 0.5) * 0.4;
+        const deathNoise = (draw(rng, id, "death") - 0.5) * 0.3;
         let newBirthRate = clamp(n.birthRate + birthNoise, 0, 30);
         let newDeathRate = clamp(n.deathRate + deathNoise, 0, 30);
 
         const births = n.population * (newBirthRate / 1000);
         const deaths = n.population * (newDeathRate / 1000);
-        const migrNet = n.netMigration + (rng.next() - 0.5) * 10000;
+        const migrNet = n.netMigration + (draw(rng, id, "migration") - 0.5) * 10000;
         let newPopulation = Math.max(1e5, n.population + births - deaths + migrNet);
 
-        const ageDrift = (rng.next() - 0.5) * 0.15;
+        const ageDrift = (draw(rng, id, "age") - 0.5) * 0.15;
         let newMedianAge = clamp(n.medianAge + ageDrift + 0.05, 15, 55);
 
-        const depDrift = (rng.next() - 0.5) * 0.5;
+        const depDrift = (draw(rng, id, "dependency") - 0.5) * 0.5;
         let newDepRatio = clamp(n.dependencyRatio + depDrift, 20, 100);
 
-        const partDrift = (rng.next() - 0.5) * 0.3;
+        const partDrift = (draw(rng, id, "participation") - 0.5) * 0.3;
         let newPartRate = clamp(n.laborForceParticipation + partDrift - ageDrift * 0.1, 40, 85);
 
         let newLaborForce = newPopulation * (newPartRate / 100);

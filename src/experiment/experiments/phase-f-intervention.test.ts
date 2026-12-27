@@ -26,7 +26,7 @@ describe("phase-f frozen design contract", () => {
   });
 
   it("uses fresh-world paired execution, not forkBranch", () => {
-    expect(SRC).toContain("createWorld(sectors, configs, { seed })");
+    expect(SRC).toContain("createWorld(sectors, configs, { seed, randomNumbers: \"shared\" })");
     // forkBranch must not be called by the experiment (only mentioned in comments)
     const codeLines = SRC.split("\n").filter((l) => !l.trim().startsWith("*") && !l.trim().startsWith("//"));
     const forkCalls = codeLines.filter((l) => /\bforkBranch\(/.test(l));

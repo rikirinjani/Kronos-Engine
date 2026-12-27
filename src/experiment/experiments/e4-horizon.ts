@@ -140,7 +140,7 @@ function runCell(seed: number, horizon: number) {
 
   // Baseline world: original climate config
   resetUniverseCounter();
-  const baseWorld = createWorld(createAllSectors(seed), buildSectorConfigs(era), { seed });
+  const baseWorld = createWorld(createAllSectors(seed), buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const baselineAfter = run(baseWorld, horizon);
   const baselineSnap = snapshot(baselineAfter);
 
@@ -150,7 +150,7 @@ function runCell(seed: number, horizon: number) {
   const intvWorld = createWorld(
     createAllSectors(seed),
     buildSectorConfigs(era, { annualEmissionsNoise: 0.02, co2Concentration: 400 }),
-    { seed },
+    { seed, randomNumbers: "shared" },
   );
   const intvAfter = run(intvWorld, horizon);
   const intvSnap = snapshot(intvAfter);

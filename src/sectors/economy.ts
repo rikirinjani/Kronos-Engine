@@ -1,4 +1,5 @@
 import type { Sector, SectorState, WorldContext, TickHandler } from "./types.js";
+import { draw } from "./draw.js";
 import { ECONOMY_EVENTS, GEOPOLITICS_EVENTS, CLIMATE_EVENTS, TECHNOLOGY_EVENTS, publishTyped } from "./events.js";
 
 export interface EconomyNationState {
@@ -197,14 +198,14 @@ export function createEconomySector(options: EconomySectorOptions = {}): Sector 
       s.tickCount += 1;
 
       for (const [id, n] of Object.entries(s.nations)) {
-        const growthNoise = (rng.next() - 0.5) * 2;
+        const growthNoise = (draw(rng, id, "growth") - 0.5) * 2;
         const effectiveGrowth = n.gdpGrowthRate + growthNoise;
         const gdpGrowth = n.gdp * (effectiveGrowth / 100);
         const newGdp = Math.max(1e9, n.gdp + gdpGrowth);
-        const inflDrift = (rng.next() - 0.5) * 0.8;
+        const inflDrift = (draw(rng, id, "inflation") - 0.5) * 0.8;
         const meanReversion = (2.0 - n.inflationRate) * 0.1;
         const newInflation = clamp(n.inflationRate + inflDrift + meanReversion, -2, 20);
-        const tradeNoise = (rng.next() - 0.5) * 4;
+        const tradeNoise = (draw(rng, id, "trade") - 0.5) * 4;
         const newTrade = clamp(n.tradeVolume + tradeNoise, 0, 100);
 
         if (Math.abs(newGdp - n.gdp) > n.gdp * 0.005) {
@@ -219,17 +220,17 @@ export function createEconomySector(options: EconomySectorOptions = {}): Sector 
 
         s.nations[id] = {
           gdp: newGdp,
-          gdpGrowthRate: n.gdpGrowthRate + (rng.next() - 0.5) * 0.3,
+          gdpGrowthRate: n.gdpGrowthRate + (draw(rng, id, "growth-rate") - 0.5) * 0.3,
           inflationRate: newInflation,
           tradeVolume: newTrade,
-          unemploymentRate: clamp(n.unemploymentRate + (rng.next() - 0.5) * 0.5, 2, 15),
+          unemploymentRate: clamp(n.unemploymentRate + (draw(rng, id, "unemployment") - 0.5) * 0.5, 2, 15),
           wars: [...n.wars],
         };
       }
 
-      s.globalTradeVolume = Math.max(50, s.globalTradeVolume + (rng.next() - 0.5) * 5);
-      s.globalInflation = clamp(s.globalInflation + (rng.next() - 0.5) * 0.5, 0, 15);
-      s.marketIndex = Math.max(30, s.marketIndex + (rng.next() - 0.5) * 8);
+      s.globalTradeVolume = Math.max(50, s.globalTradeVolume + (draw(rng, "global", "trade") - 0.5) * 5);
+      s.globalInflation = clamp(s.globalInflation + (draw(rng, "global", "inflation") - 0.5) * 0.5, 0, 15);
+      s.marketIndex = Math.max(30, s.marketIndex + (draw(rng, "global", "market") - 0.5) * 8);
 
       return s;
     },

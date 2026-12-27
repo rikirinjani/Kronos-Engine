@@ -32,7 +32,11 @@
 5. marketIndex >= 30
 6. globalTradeVolume >= 50
 
-## RNG Position
-- ~5 per nation per tick (varies): growth noise, inflation drift, mean reversion, trade noise, growth rate drift
-- Plus 3 global: trade noise, inflation drift, market noise
-- **Order:** per-nation loop → global aggregates
+## Random Numbers
+Every number is keyed by world seed, sector, tick, entity and purpose (`draw` in `src/sectors/draw.ts`), so its value does not depend on other draws. One key may be used once per tick.
+With `randomNumbers: "shared"` (saved experiments) and in sector tests the labels are ignored and the numbers come in the order below.
+
+| Entity | Purpose, in order | When |
+|--------|-------------------|------|
+| nation | growth, inflation, trade, growth-rate, unemployment | every tick of the sector |
+| global | trade, inflation, market | after all nations |

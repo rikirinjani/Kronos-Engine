@@ -409,7 +409,7 @@ export function runSingleSeed(seed: number): GuardedExperimentRun {
   const sectors = createAllSectors();
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
   const configs = buildSectorConfigs(era);
-  const world = createWorld(sectors, configs, { seed });
+  const world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
 
   const rp = createRewindPoint(world, "preseeded", {
     label: "WWII Begins (1939)",

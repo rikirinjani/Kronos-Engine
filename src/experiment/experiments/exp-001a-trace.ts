@@ -54,7 +54,7 @@ function trace(seed: number, horizon: number) {
   const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
   const sectors = createAllSectors(seed);
   const configs = buildSectorConfigs(era);
-  let world = createWorld(sectors, configs, { seed });
+  let world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
 
   const rows: any[] = [];
   for (let t = 1; t <= horizon; t++) {

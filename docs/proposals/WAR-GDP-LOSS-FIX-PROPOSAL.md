@@ -73,9 +73,9 @@ They support the direction of the change, not its exact size.
 
 ## What this will not fix
 
-- **Same seed is not the same luck.** All sectors draw from one random stream, and an active war uses two draws per tick. If WWII ends in one run, all later draws shift: new wars, storms, growth and population. A difference between the two runs then mixes the war with unrelated chance. This also affects the saved P-003 results. The usual remedy is one stream per sector and per war. It changes every result, so it needs its own proposal.
+- **Same seed is not the same luck.** All sectors draw from one random stream, and an active war uses two draws per tick. If WWII ends in one run, all later draws shift: new wars, storms, growth and population. A difference between the two runs then mixes the war with unrelated chance. This also affects the saved P-003 results. The remedy is in its own proposal, [keyed random numbers](KEYED-RANDOM-NUMBERS-PROPOSAL.md). One stream per sector and per war, named here before, was not enough.
 - **k = 3 belongs to P-003's casualty multiplier of 2,500.** It was chosen in that one world. With a multiplier of 1, as in P-004, a casualty event costs less than 0.001% of GDP, so casualties have almost no effect on GDP there. If the multiplier changes, k must be chosen again.
-- **The multiplier still makes every random war as deadly as WWII.** Those wars cause much of the GDP loss, and separate random streams would not change that.
+- **The multiplier still makes every random war as deadly as WWII.** Those wars cause much of the GDP loss, and other random numbers do not change that.
 - **GDP is stored twice.** Losses from casualties, storms and war starts are applied in the economy sector but not in geopolitics, which only receives growth. The two values drift apart, and the P-003 summary pools them.
 - **War-start growth changes stay forever** (+2 points for attackers, -5 for defenders). Taking them back at the end of a war was tried (A4); see the table. It is new behaviour, not part of this defect.
 - Storm strength (about 10% of world GDP for a typical storm even with the corrected factor), and the known unit errors in technology and energy.
@@ -84,7 +84,7 @@ They support the direction of the change, not its exact size.
 
 | Item | Effect |
 |---|---|
-| Existing experiments | They ask for the old rule by name, as was done for the emission factor. Saved P-003 and P-004 files stay unchanged. Checked after the build: `reproduce` passes 5 of 5, and for P-003 and P-004 with seeds 42 to 71 the old rule gives the same final state, random state and events as the code before the change, apart from the new event fields (worlds without a hospital). 32 files ask for the old rule. Of the other experiments, such as E4, E5, E6 and Phase F, only the types were checked; they were not rerun. |
+| Existing experiments | They ask for the old rule by name, as was done for the emission factor. Saved P-003 and P-004 files stay unchanged. Checked after the build: `reproduce` passes 5 of 5, and for P-003 and P-004 with seeds 42 to 71 the old rule gives the same final state, random state and events as the code before the change, apart from the new event fields (worlds without a hospital). 32 files ask for the old rule. Of the other experiments, such as E4, E5, E6 and Phase F, only the types were checked at first. They were rerun on 2026-12-27 and give the same output as before the rule (31 files and scripts). |
 | New P-003 run | New rule, corrected factor, new file names. The old files stay, marked as unusable for economy GDP. |
 | P-004 | No rerun needed, because it asks for the old rule by name. A new run with the new rule would give somewhat different GDP: the old rule takes a little from every nation. |
 | Types and documents | The type `WarCasualtiesEvent` and the sector contract `src/sectors/contracts/economy.md`. |
@@ -94,4 +94,4 @@ They support the direction of the change, not its exact size.
 ## Decisions for the owner
 
 1. The rule in "Proposed change": **approved on 2026-12-27.**
-2. **Open:** separate the random streams before the P-003 rerun (recommended), or rerun first and accept that GDP differences stay mostly noise?
+2. Separate the random numbers before the P-003 rerun: **approved on 2026-12-27** and built as [keyed random numbers](KEYED-RANDOM-NUMBERS-PROPOSAL.md).

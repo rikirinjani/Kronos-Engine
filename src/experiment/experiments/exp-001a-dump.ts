@@ -37,7 +37,7 @@ const sectors: Sector[] = [
   createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
   deersRockAdapter({ ...SENTINEL }, seed),
 ];
-let world = createWorld(sectors, buildSectorConfigs(era), { seed });
+let world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 for (let t = 1; t <= horizon; t++) world = tick(world);
 const snap = snapshot(world);
 

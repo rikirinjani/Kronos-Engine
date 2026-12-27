@@ -57,7 +57,7 @@ const sectors: Sector[] = [
   deersRockAdapter({ ...SENTINEL }, seed), createExp001ObserverSector(),
 ];
 const sectorMap = new Map(sectors.map((s) => [s.id, s]));
-const world = createWorld(sectors, buildSectorConfigs(era), { seed });
+const world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
 // --- replicate experiment order: run the PARENT first (mutates shared sector objects), THEN fork ---

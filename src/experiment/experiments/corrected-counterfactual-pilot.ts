@@ -374,7 +374,7 @@ function runArm(
     observer,          // LAST — preserves RNG sequence for pre-existing sectors
   ];
 
-  const world = createWorld(sectors, SAMPLE_CONFIGS, { seed });
+  const world = createWorld(sectors, SAMPLE_CONFIGS, { seed, randomNumbers: "shared" });
 
   // Instrument: wrap sentinel's queue.schedule to capture adapter events
   const adapterEvents: AdapterEventRecord[] = [];

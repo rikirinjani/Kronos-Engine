@@ -124,7 +124,7 @@ const era = loadEraState();
 resetUniverseCounter();
 const baseSectors = createAllSectors(SEED);
 const baseConfigs = buildSectorConfigs(era);
-const baseWorld = createWorld(baseSectors, baseConfigs, { seed: SEED });
+const baseWorld = createWorld(baseSectors, baseConfigs, { seed: SEED, randomNumbers: "shared" });
 const baseAfter = run(baseWorld, HORIZON);
 const baseSnap = snapshot(baseAfter);
 
@@ -132,7 +132,7 @@ const baseSnap = snapshot(baseAfter);
 resetUniverseCounter();
 const intvSectors = createAllSectors(SEED);
 const intvConfigs = buildSectorConfigs(era);
-const intvWorld = createWorld(intvSectors, intvConfigs, { seed: SEED });
+const intvWorld = createWorld(intvSectors, intvConfigs, { seed: SEED, randomNumbers: "shared" });
 
 // Inject the intervention into sentinel A's DR event queue BEFORE stepping.
 // This is the same pathway the adapter uses (world.queue.schedule).

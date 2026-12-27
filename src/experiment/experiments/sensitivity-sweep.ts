@@ -89,7 +89,7 @@ function runNoiseBaseline(seedCount: number): ExperimentSet {
     const configs = loadEraConfig(ERA_PATH, "RP-MODERN-001");
     const sectors = buildAllSectors();
     const sectorMap = new Map(sectors.map((s) => [s.id, s]));
-    const world = createWorld(sectors, configs, { seed });
+    const world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
     const rp = createRewindPoint(world, "preseeded", { label: "RP-MODERN-001" });
     const parentAfter30 = run(world, 30);
     const branch = forkBranch(world, rp, {}, sectorMap, 30, "Noise baseline (no intervention)");

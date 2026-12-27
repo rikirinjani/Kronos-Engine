@@ -25,5 +25,11 @@
 3. co2Intensity in [0, 1]
 4. energySecurity in [0, 100]
 
-## RNG Position
-- ~3 per nation per tick: price noise, consumption drift, security drift
+## Random Numbers
+Every number is keyed by world seed, sector, tick, entity and purpose (`draw` in `src/sectors/draw.ts`), so its value does not depend on other draws. One key may be used once per tick.
+With `randomNumbers: "shared"` (saved experiments) and in sector tests the labels are ignored and the numbers come in the order below.
+
+| Entity | Purpose, in order | When |
+|--------|-------------------|------|
+| nation | price, demand, renewable, security | every tick of the sector |
+| global | price, renewable | after all nations |

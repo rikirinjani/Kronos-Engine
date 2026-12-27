@@ -31,7 +31,7 @@ function minimalWorldWithRewindPoint() {
       },
       climate: { co2Concentration: 310, annualEmissions: 3, year: 1939, annualEmissionsNoise: 0.2 },
     },
-    { seed: 42 },
+    { seed: 42, randomNumbers: "shared" },
   );
   const rp = createRewindPoint(world, "preseeded", { label: "t0" });
   return { world, rp, sectorMap };

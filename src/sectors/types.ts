@@ -18,6 +18,8 @@ export interface TickHandler {
 
 export interface RNG {
   next(): number;
+  /** Only in worlds with keyed numbers. Sectors call `draw` (draw.ts), which also accepts a generator without it. */
+  keyed?(entity: string, purpose: string): number;
 }
 
 export interface WorldContext {

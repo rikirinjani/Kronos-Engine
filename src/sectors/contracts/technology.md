@@ -26,7 +26,13 @@
 3. patent count monotonic
 4. innovationCount monotonic
 
-## RNG Position
-- ~2 per nation per tick: R&D efficiency, growth rate drift
-- Plus diffusion rate per follower nation, innovation check per nation
-- **Order:** per-nation loop → efficiency → drift → innovation check → diffusion loop
+## Random Numbers
+Every number is keyed by world seed, sector, tick, entity and purpose (`draw` in `src/sectors/draw.ts`), so its value does not depend on other draws. One key may be used once per tick.
+With `randomNumbers: "shared"` (saved experiments) and in sector tests the labels are ignored and the numbers come in the order below.
+
+| Entity | Purpose, in order | When |
+|--------|-------------------|------|
+| nation | efficiency, innovation | every tick of the sector |
+| nation | innovation-name | only if an innovation happens |
+| nation | rd-spending | every tick of the sector |
+| nation | diffusion | after all nations; only for nations below the leader's level |

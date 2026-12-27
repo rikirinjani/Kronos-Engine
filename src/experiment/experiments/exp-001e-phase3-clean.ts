@@ -137,7 +137,7 @@ function setup() {
   resetUniverseCounter();
   const sectors = createAllSectors(SEED);
   const sm = new Map(sectors.map(s => [s.id, s]));
-  const w = createWorld(sectors, cfg, { seed: SEED });
+  const w = createWorld(sectors, cfg, { seed: SEED, randomNumbers: "shared" });
   const rp = createRewindPoint(w, "preseeded", { label: "t0", tags: [] });
   return { w, rp, sm };
 }

@@ -10,7 +10,7 @@ import type { DeersRockSectorState } from "../sectors/deers-rock-adapter.js";
 import type { ClimateState } from "../sectors/climate.js";
 import type { Sector } from "../sectors/types.js";
 import { createEventBus } from "../sectors/event-bus.js";
-import { restoreRNG } from "../engine/rng.js";
+import { openRandomNumbers } from "../engine/rng.js";
 import { resetUniverseCounter } from "../engine/universe.js";
 
 const SAMPLE_CONFIGS: Record<string, Record<string, unknown>> = {
@@ -86,12 +86,11 @@ function makeSectors(): Sector[] {
 function tickWithEvent(world: WorldState, injectedEvents: { type: string; data: Record<string, unknown> }[]): WorldState {
   const nextTick = world.tick + 1;
   const eventBus = createEventBus();
-  const rng = restoreRNG(world.rngState);
-  const ctx = { tick: nextTick, rng, eventBus };
+  const rng = openRandomNumbers(world.rngState);
 
   const tickedSectors = new Map<string, { sector: Sector; state: import("../sectors/types.js").SectorState }>();
   for (const [id, record] of world.sectors) {
-    const newState = record.sector.tick(record.state, ctx);
+    const newState = record.sector.tick(record.state, { tick: nextTick, rng: rng.forSector(id, nextTick), eventBus });
     tickedSectors.set(id, { sector: record.sector, state: newState });
   }
 

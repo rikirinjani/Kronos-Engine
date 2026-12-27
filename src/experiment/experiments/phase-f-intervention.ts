@@ -201,7 +201,7 @@ function runArm(seed: number, co2: number, arm: "control" | "intervention"): Arm
   const era = loadEraState();
   const sectors = createAllSectors(seed);
   const configs = buildSectorConfigs(era, co2);
-  const world = createWorld(sectors, configs, { seed });
+  const world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
 
   // --- Link 3 instrumentation: wrap every sentinel's DR queue.schedule ---
   const adapterEvents: AdapterEventRecord[] = [];

@@ -88,7 +88,7 @@ resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const cfg = buildSectorConfigs(era);
 const sectors = createAllSectors(SEED);
-const w = createWorld(sectors, cfg, { seed: SEED });
+const w = createWorld(sectors, cfg, { seed: SEED, randomNumbers: "shared" });
 const rp = createRewindPoint(w, "preseeded", { label: "t0", tags: [] });
 
 const before = flatten(serialize(rp.sectorStates));

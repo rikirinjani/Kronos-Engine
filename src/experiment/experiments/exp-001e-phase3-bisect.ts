@@ -108,7 +108,7 @@ function runCase(parentTicks: number): any {
   resetUniverseCounter();
   const sectors = createAllSectors(seed);
   const sm = new Map(sectors.map(s => [s.id, s]));
-  const w = createWorld(sectors, cfg, { seed });
+  const w = createWorld(sectors, cfg, { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(w, "preseeded", { label: "t0", tags: [] });
   const rngBefore = JSON.stringify(rp.rngState);
   if (parentTicks > 0) run(w, parentTicks);
@@ -162,7 +162,7 @@ console.log(`${"─".repeat(70)}`);
 resetUniverseCounter();
 const sectorsD = createAllSectors(seed);
 const smD = new Map(sectorsD.map(s => [s.id, s]));
-const wD = createWorld(sectorsD, cfg, { seed });
+const wD = createWorld(sectorsD, cfg, { seed, randomNumbers: "shared" });
 const rpD = createRewindPoint(wD, "preseeded", { label: "t0", tags: [] });
 run(wD, 50);
 const d1 = extractResult(runBranch(rpD, smD, horizon));
