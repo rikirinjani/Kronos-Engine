@@ -21,7 +21,7 @@
 | Event | Origin | Effect |
 |-------|--------|--------|
 | geopolitics.war_start | geopolitics | Attacker: gdp+3%, defender: gdp-15%, growth/trade effects |
-| geopolitics.war_casualties | geopolitics | GDP drain proportional to casualties × GDP |
+| geopolitics.war_casualties | geopolitics | Only attackers and defenders: GDP × (1 - min(0.15, 3 × casualtiesDelta / partyPopulation)); no loss if partyPopulation is missing or 0. With `warLoss: "legacy"` (saved experiments): every nation loses GDP × casualtiesDelta × 1e-5, floor 1e9 |
 | climate.extreme_weather | climate | All nations GDP × (1 - severity × 0.02) |
 
 ## Invariants

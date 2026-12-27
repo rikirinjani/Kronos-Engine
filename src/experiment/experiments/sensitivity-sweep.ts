@@ -66,7 +66,7 @@ function buildAllSectors(): Sector[] {
   return [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     createEnergySector(),
     createDemographicsSector(),

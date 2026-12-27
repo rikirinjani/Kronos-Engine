@@ -20,11 +20,61 @@ export interface EconomyState extends SectorState {
   marketIndex: number;
 }
 
+/**
+ * GDP share a nation at war loses per tick for each unit of (casualties / population of the nations at war).
+ * 3 is a modelling choice made for casualtyMultiplier 2500, not a measured value.
+ * See docs/proposals/WAR-GDP-LOSS-FIX-PROPOSAL.md.
+ */
+export const WAR_GDP_LOSS_PER_CASUALTY_SHARE = 3;
+
+/** Largest GDP share that one war can take from a nation in one tick. */
+export const WAR_GDP_LOSS_MAX = 0.15;
+
+export interface EconomySectorOptions {
+  /**
+   * "per-head" (default): only the nations at war lose GDP, by casualties per head.
+   * "legacy": every nation in the world loses the same GDP share, by the absolute number of
+   * casualties. Only for reproducing experiments that were run with it.
+   * Kept out of EconomyState on purpose: a new state field would add a metric to every run diff.
+   */
+  warLoss?: "per-head" | "legacy";
+}
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
 
-export function createEconomySector(): Sector {
+/** The old rule. It changes the nation objects in place; saved experiments depend on this exact behaviour. */
+function legacyWarLoss(s: EconomyState, casualtiesDelta: number): EconomyState {
+  const drain = casualtiesDelta * 100_000_000;
+  let newNations = { ...s.nations };
+
+  for (const n of Object.values(newNations)) {
+    const warDrain = drain * (n.gdp / 1e13);
+    n.gdp = Math.max(1e9, n.gdp - warDrain);
+  }
+
+  return { ...s, nations: newNations };
+}
+
+function perHeadWarLoss(s: EconomyState, data: Record<string, unknown>): EconomyState {
+  const partyPopulation = data.partyPopulation as number | undefined;
+  if (!partyPopulation) return s;
+  const share = Math.min(WAR_GDP_LOSS_MAX, (WAR_GDP_LOSS_PER_CASUALTY_SHARE * (data.casualtiesDelta as number)) / partyPopulation);
+  const parties = new Set([...((data.attackers as string[] | undefined) ?? []), ...((data.defenders as string[] | undefined) ?? [])]);
+  const nations = { ...s.nations };
+
+  for (const id of parties) {
+    const n = nations[id];
+    if (!n) continue;
+    nations[id] = { ...n, gdp: Math.max(1e9, n.gdp - n.gdp * share) };
+  }
+
+  return { ...s, nations };
+}
+
+export function createEconomySector(options: EconomySectorOptions = {}): Sector {
+  const warLoss = options.warLoss ?? "per-head";
   const events = [ECONOMY_EVENTS.GDP_SHIFT, ECONOMY_EVENTS.INFLATION_CHANGE, ECONOMY_EVENTS.TRADE_SHIFT];
 
   const handlers: TickHandler[] = [
@@ -68,16 +118,7 @@ export function createEconomySector(): Sector {
       eventType: GEOPOLITICS_EVENTS.WAR_CASUALTIES,
       handle(event, state) {
         const s = state as EconomyState;
-        const casualtiesDelta = event.data.casualtiesDelta as number;
-        const drain = casualtiesDelta * 100_000_000;
-        let newNations = { ...s.nations };
-
-        for (const n of Object.values(newNations)) {
-          const warDrain = drain * (n.gdp / 1e13);
-          n.gdp = Math.max(1e9, n.gdp - warDrain);
-        }
-
-        return { ...s, nations: newNations };
+        return warLoss === "legacy" ? legacyWarLoss(s, event.data.casualtiesDelta as number) : perHeadWarLoss(s, event.data);
       },
     },
     {

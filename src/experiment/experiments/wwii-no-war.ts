@@ -108,7 +108,7 @@ export interface GuardedExperimentSet extends Omit<ExperimentSet, "runs"> {
   primaryOutcomes: PrimaryOutcomeReport[];
 }
 
-function loadEraState(): EraState {
+export function loadEraState(): EraState {
   const __dirname = dirname(fileURLToPath(import.meta.url));
   const path = join(__dirname, "../../../docs/history/era-modern.json");
   const raw = JSON.parse(readFileSync(path, "utf-8")) as { states: Record<string, EraState> };
@@ -119,14 +119,14 @@ function createAllSectors(): Sector[] {
   return [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     createEnergySector(),
     createDemographicsSector(),
   ];
 }
 
-function buildSectorConfigs(era: EraState): Record<string, Record<string, unknown>> {
+export function buildSectorConfigs(era: EraState): Record<string, Record<string, unknown>> {
   const economyNations: Record<string, Record<string, unknown>> = {};
   const techNations: Record<string, Record<string, unknown>> = {};
   const energyNations: Record<string, Record<string, unknown>> = {};

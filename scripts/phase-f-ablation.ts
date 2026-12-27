@@ -88,7 +88,7 @@ const tickSink = { rdAdjustment: 0 };
 function buildSectors(abl: typeof ABLATIONS[AblationId], seed: number): Sector[] {
   const geo = createGeopoliticsSector();
   const climate = createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD });
-  const economy = createEconomySector();
+  const economy = createEconomySector({ warLoss: "legacy" });
   const technology = createTechnologySector();
   const dr = deersRockAdapter({ ...TARGET }, seed);
 

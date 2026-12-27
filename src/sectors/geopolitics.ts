@@ -209,11 +209,13 @@ export function createGeopoliticsSector(): Sector {
         const baseDelta = Math.floor(rng.next() * 500) + 50;
         const casualtiesDelta = Math.floor(baseDelta * s.casualtyMultiplier);
         war.casualties += casualtiesDelta;
+        const { attackers, defenders } = war.parties;
+        const partyPopulation = [...new Set([...attackers, ...defenders])].reduce((sum, id) => sum + (s.nations[id]?.population ?? 0), 0);
 
         publishTyped(eventBus, {
           type: GEOPOLITICS_EVENTS.WAR_CASUALTIES,
           source: "geopolitics",
-          data: { warId: war.id, casualtiesDelta, total: war.casualties },
+          data: { warId: war.id, casualtiesDelta, total: war.casualties, attackers: [...attackers], defenders: [...defenders], partyPopulation },
           tick,
         });
 

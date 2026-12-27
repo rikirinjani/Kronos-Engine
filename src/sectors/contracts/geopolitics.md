@@ -15,7 +15,7 @@
 | Event | Condition | Data |
 |-------|-----------|------|
 | geopolitics.relation_shift | \|newVal - oldVal\| >= 1 | nationId, otherId, oldVal, newVal |
-| geopolitics.war_casualties | Per active war per tick | warId, casualtiesDelta, total |
+| geopolitics.war_casualties | Per active war per tick | warId, casualtiesDelta, total, attackers, defenders, partyPopulation (each nation once, unknown nation = 0) |
 | geopolitics.war_end | 5% chance per active war per tick | warId, name, totalCasualties |
 | geopolitics.war_start | Relations < -60 + 2% chance | warId, name, attackers, defenders, year |
 

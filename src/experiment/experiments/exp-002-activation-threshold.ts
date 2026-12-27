@@ -81,7 +81,7 @@ function createAllSectors(worldSeed: number): Sector[] {
   return [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     deersRockAdapter({ ...TARGET }, worldSeed),
   ];

@@ -53,7 +53,7 @@ const inter = { climate: { annualEmissionsNoise: 0.02, co2Concentration: 400 } }
 resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors: Sector[] = [
-  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
   deersRockAdapter({ ...SENTINEL }, seed), createExp001ObserverSector(),
 ];
 const sectorMap = new Map(sectors.map((s) => [s.id, s]));

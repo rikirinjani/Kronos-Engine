@@ -66,7 +66,7 @@ for (const seed of seeds) {
   resetUniverseCounter(); resetBranchCounter(); resetRewindCounter();
   const era = loadEraState();
   const configs = buildConfigs(era);
-  const sectors: Sector[] = [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(), ...createSentinels(allHospitals, seed)];
+  const sectors: Sector[] = [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(), ...createSentinels(allHospitals, seed)];
   const sm = new Map(sectors.map(s => [s.id, s]));
   const w = createWorld(sectors, configs, { seed });
   const rp = createRewindPoint(w, "preseeded", { label: "COVID-19" });

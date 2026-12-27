@@ -156,7 +156,7 @@ export function runSingleSeed(seed: number): { results: HospitalResult[]; region
   const sectors: Sector[] = [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     ...createSentinels(allSentinels, seed),
   ];

@@ -64,7 +64,7 @@ function buildConfigs(era: EraState, co2: number): Record<string, Record<string,
 }
 
 function sectors(): Sector[] {
-  return [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(), deersRockAdapter({ ...TARGET }, SEED)];
+  return [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(), deersRockAdapter({ ...TARGET }, SEED)];
 }
 
 resetUniverseCounter();

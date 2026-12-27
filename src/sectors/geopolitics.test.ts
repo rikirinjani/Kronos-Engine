@@ -263,4 +263,51 @@ describe("GeopoliticsSector", () => {
     const state = sector.init(42, config as unknown as Record<string, unknown>) as GeopoliticsState;
     expect(state.casualtyMultiplier).toBe(2500);
   });
+
+  it("war_casualties carries copies of the parties and their population, each nation once, unknown = 0", () => {
+    const sector = createGeopoliticsSector();
+    const wars = [
+      { ...sampleConfig.wars[0]!, id: "W-A", parties: { attackers: ["RUS"], defenders: ["UKR"] } },
+      { ...sampleConfig.wars[0]!, id: "W-B", parties: { attackers: ["USA", "GBR"], defenders: ["CHN", "USA"] } },
+    ];
+    const state = sector.init(42, { ...sampleConfig, wars } as unknown as Record<string, unknown>) as GeopoliticsState;
+    const ctx = makeWorldContext(1, 42);
+    const people = (id: string) => sampleConfig.nations.find((n) => n.id === id)!.population;
+
+    const next = sector.tick(state, ctx) as GeopoliticsState;
+
+    const data = ctx.eventBus.pending().filter((e) => e.type === "geopolitics.war_casualties").map((e) => e.data);
+    expect(data).toHaveLength(2);
+    expect(data[0]).toMatchObject({ warId: "W-A", attackers: ["RUS"], defenders: ["UKR"], partyPopulation: people("RUS") });
+    expect(data[1]).toMatchObject({
+      warId: "W-B",
+      attackers: ["USA", "GBR"],
+      defenders: ["CHN", "USA"],
+      partyPopulation: people("USA") + people("GBR") + people("CHN"),
+    });
+    expect(data[1]!.attackers).not.toBe(next.wars["W-B"]!.parties.attackers);
+    expect(data[1]!.defenders).not.toBe(next.wars["W-B"]!.parties.defenders);
+  });
+
+  it("seed 42 still gives the wars and casualties it gave before the event carried the parties", () => {
+    const sector = createGeopoliticsSector();
+    const config = structuredClone(sampleConfig);
+    // Low relations everywhere, so that new wars start too.
+    for (const n of config.nations) for (const id of Object.keys(n.relations)) (n.relations as unknown as Record<string, number>)[id] = -90;
+    let state = sector.init(42, config as unknown as Record<string, unknown>) as GeopoliticsState;
+    const rng = mulberry32(42);
+    for (let tick = 1; tick <= 60; tick++) state = sector.tick(state, { tick, rng, eventBus: createEventBus() }) as GeopoliticsState;
+
+    const wars = Object.values(state.wars).map((w) => [w.id, w.startYear, w.status, w.casualties]);
+    expect(wars).toEqual([
+      ["W-2022-01", 2022, "ended", 157708],
+      ["W-94891", 2040, "ended", 1762],
+      ["W-26490", 2052, "ended", 5379],
+      ["W-15601", 2053, "ended", 546],
+      ["W-18600", 2057, "ended", 4032],
+      ["W-78907", 2067, "active", 6432],
+      ["W-75424", 2075, "active", 3864],
+      ["W-80928", 2080, "active", 2488],
+    ]);
+  });
 });

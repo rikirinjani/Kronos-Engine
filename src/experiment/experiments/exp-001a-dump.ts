@@ -34,7 +34,7 @@ const seed = 1003, horizon = 20;
 resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors: Sector[] = [
-  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
   deersRockAdapter({ ...SENTINEL }, seed),
 ];
 let world = createWorld(sectors, buildSectorConfigs(era), { seed });
