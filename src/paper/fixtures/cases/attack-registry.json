@@ -1,0 +1,338 @@
+[
+  {
+    "name": "reviewer called Artificial Intelligence",
+    "source": "## Conclusion\n\nThe model is a teaching tool.<!--claim:p.tool-->\n",
+    "claims": [
+      {
+        "id": "p.tool",
+        "type": "judgement",
+        "text": "a teaching tool",
+        "reviewer": {
+          "name": "Artificial Intelligence",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "The reviewer must be a person and not an AI, also when the word is written in full."
+  },
+  {
+    "name": "reviewer is an AI product missing from the usual names",
+    "source": "## Conclusion\n\nThe model is a teaching tool.<!--claim:p.tool-->\n",
+    "claims": [
+      {
+        "id": "p.tool",
+        "type": "judgement",
+        "text": "a teaching tool",
+        "reviewer": {
+          "name": "Perplexity Pro",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "Perplexity is an AI service, not a person."
+  },
+  {
+    "name": "reviewer is N/A",
+    "source": "## Conclusion\n\nThe model is a teaching tool.<!--claim:p.tool-->\n",
+    "claims": [
+      {
+        "id": "p.tool",
+        "type": "judgement",
+        "text": "a teaching tool",
+        "reviewer": {
+          "name": "N/A",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "N/A says that there is no reviewer."
+  },
+  {
+    "name": "person whose first name is Jean-Claude",
+    "source": "## Conclusion\n\nThe model is a teaching tool.<!--claim:p.tool-->\n",
+    "claims": [
+      {
+        "id": "p.tool",
+        "type": "judgement",
+        "text": "a teaching tool",
+        "reviewer": {
+          "name": "Jean-Claude Moreau",
+          "date": "2026-12-01"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "A person with a common French first name, not the AI Claude."
+  },
+  {
+    "name": "review on 30 February",
+    "source": "## Conclusion\n\nThe model is a teaching tool.<!--claim:p.tool-->\n",
+    "claims": [
+      {
+        "id": "p.tool",
+        "type": "judgement",
+        "text": "a teaching tool",
+        "reviewer": {
+          "name": "Jane Doe",
+          "date": "2026-02-30"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-reviewer",
+    "why": "The form is right but the day does not exist."
+  },
+  {
+    "name": "ids that differ only by an underscore",
+    "source": "## Results\n\n{{m.nfdr}} metrics survive correction.<!--claim:m.n_fdr-->\n",
+    "claims": [
+      {
+        "id": "m.nfdr",
+        "type": "result",
+        "text": "{{m.nfdr}} metrics",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificant",
+        "expect": "== 19"
+      },
+      {
+        "id": "m.n_fdr",
+        "type": "result",
+        "text": "{{m.n_fdr}} metrics survive correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "text-mismatch",
+    "why": "The claim is about {{m.n_fdr}}, which is 1. The sentence has {{m.nfdr}} and would print 19."
+  },
+  {
+    "name": "markup inside 'None' in the claim text",
+    "source": "## Results\n\nNone of the metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "Non*e* of the metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "why": "Non*e* reads as None, which needs == 0. One metric survives."
+  },
+  {
+    "name": "placeholder only in a link definition",
+    "source": "## Methods\n\nWe ran the model.\n\n[data]: /{{x.n}}\n",
+    "claims": [
+      {
+        "id": "x.n",
+        "type": "result",
+        "text": "The run used {{x.n}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "fail",
+    "why": "A link definition is not shown and is no sentence, so nothing in the paper says the text of this claim."
+  },
+  {
+    "name": "test title under the wrong describe",
+    "source": "## Methods\n\nA restored generator continues the same sequence.<!--claim:code.rng-->\n",
+    "claims": [
+      {
+        "id": "code.rng",
+        "type": "code",
+        "text": "A restored generator continues the same sequence",
+        "test": {
+          "file": "src/engine/rng.test.ts",
+          "name": "createRNG > resumes from saved state producing identical sequence"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "That test stands under restoreRNG, so no test has this full title."
+  },
+  {
+    "name": "describe title given as a test",
+    "source": "## Methods\n\nA restored generator continues the same sequence.<!--claim:code.rng-->\n",
+    "claims": [
+      {
+        "id": "code.rng",
+        "type": "code",
+        "text": "A restored generator continues the same sequence",
+        "test": {
+          "file": "src/engine/rng.test.ts",
+          "name": "restoreRNG"
+        }
+      }
+    ],
+    "expect": "fail",
+    "code": "missing-test",
+    "why": "restoreRNG is a group of tests, not a test."
+  },
+  {
+    "name": "field asked of several entries",
+    "source": "## Results\n\nThe value is {{x.v}} here.\n",
+    "claims": [
+      {
+        "id": "x.v",
+        "type": "result",
+        "text": "The value is {{x.v}} here",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[significantFDR=false].mean",
+        "expect": "< 0",
+        "format": "fixed:1"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "Two entries match, so there is no single mean."
+  },
+  {
+    "name": "boolean filter in capitals counts nothing",
+    "source": "## Results\n\nNone of the metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "None of the metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[significantFDR=TRUE].length",
+        "expect": "== 0"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "TRUE is not a JSON boolean. An empty match must not support 'none', because one metric survives."
+  },
+  {
+    "name": "value path through a built-in property",
+    "source": "## Results\n\nThe value is {{x.v}} here.\n",
+    "claims": [
+      {
+        "id": "x.v",
+        "type": "result",
+        "text": "The value is {{x.v}} here",
+        "source": "src/paper/fixtures/results.json",
+        "value": "constructor.length",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "The file has no field called constructor."
+  },
+  {
+    "name": "claim called __proto__",
+    "source": "## Results\n\nWe ran {{__proto__}} seeds.\n",
+    "claims": [
+      {
+        "id": "__proto__",
+        "type": "result",
+        "text": "{{__proto__}} seeds",
+        "source": "src/paper/fixtures/results.json",
+        "value": "n",
+        "expect": "== 30"
+      }
+    ],
+    "expect": "pass",
+    "why": "The id has only allowed characters and must work like any other."
+  },
+  {
+    "name": "integer format for a small fraction",
+    "source": "## Results\n\nThe value is {{x.v}} here.\n",
+    "claims": [
+      {
+        "id": "x.v",
+        "type": "result",
+        "text": "The value is {{x.v}} here",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=wars.W-1939-01.casualties].pAdjusted",
+        "expect": "< 0.05",
+        "format": "integer"
+      }
+    ],
+    "expect": "fail",
+    "code": "bad-value",
+    "why": "0.0000024 is not whole and must not be printed as 0."
+  },
+  {
+    "name": "limit: a negative scale turns a fall into a rise",
+    "source": "## Results\n\nUS GDP rises by {{x.gdp}} million USD.\n",
+    "claims": [
+      {
+        "id": "x.gdp",
+        "type": "result",
+        "text": "US GDP rises by {{x.gdp}} million USD",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gdp].mean",
+        "expect": "< 0",
+        "scale": -1e-06,
+        "format": "fixed:1"
+      }
+    ],
+    "expect": "pass",
+    "why": "Limit of the contract: scale is any multiplier and the word 'rises' is not checked, so this false sentence passes. A reviewer has to see it."
+  },
+  {
+    "name": "the claim text leaves out 'None'",
+    "source": "## Results\n\nNone of the metrics survives correction.<!--claim:x.fdr-->\n",
+    "claims": [
+      {
+        "id": "x.fdr",
+        "type": "result",
+        "text": "of the metrics survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "observedSignificantFDR",
+        "expect": "== 1"
+      }
+    ],
+    "expect": "fail",
+    "why": "The claim does not contain the strong word, so nothing supports it.",
+    "code": "strong-word"
+  },
+  {
+    "name": "limit: misspelled name in a filter counts as zero",
+    "source": "## Results\n\nNo US GDP metric survives correction.<!--claim:x.gdp-->\n",
+    "claims": [
+      {
+        "id": "x.gdp",
+        "type": "result",
+        "text": "No US GDP metric survives correction",
+        "source": "src/paper/fixtures/results.json",
+        "value": "metrics[path=nations.USA.gpd][significantFDR=true].length",
+        "expect": "== 0"
+      }
+    ],
+    "expect": "pass",
+    "why": "Limit of the contract: a text filter that matches nothing is a valid count of 0, although gpd is a typing error."
+  },
+  {
+    "name": "test title with its describe",
+    "source": "## Methods\n\nA restored generator continues the same sequence.<!--claim:code.rng-->\n",
+    "claims": [
+      {
+        "id": "code.rng",
+        "type": "code",
+        "text": "A restored generator continues the same sequence",
+        "test": {
+          "file": "src/engine/rng.test.ts",
+          "name": "restoreRNG > resumes from saved state producing identical sequence"
+        }
+      }
+    ],
+    "expect": "pass",
+    "why": "The test stands under this describe."
+  }
+]

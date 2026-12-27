@@ -1,6 +1,6 @@
 # Climate emission unit fix
 
-**Date:** 2026-12-24. **Status:** fixed in code and tested; not yet reviewed or merged. Closes Defect B in [EXP-002-V2-CLIMATE-COUPLING-DEFECT.md](EXP-002-V2-CLIMATE-COUPLING-DEFECT.md).
+**Date:** 2026-12-24. **Status:** fixed in code, tested and merged (pull request #2). Closes Defect B in [EXP-002-V2-CLIMATE-COUPLING-DEFECT.md](EXP-002-V2-CLIMATE-COUPLING-DEFECT.md).
 
 ## What was wrong
 
@@ -44,7 +44,11 @@ Both were rerun in memory with the new factor, seeds 42 to 71. This is a compari
 | P-004 seeds in which weather differs between arms | 2 of 30 | 13 of 30 |
 | P-004 seeds in which occupancy differs between arms | 1 of 30 | 5 of 30 |
 
-**P-004 still cannot say whether lower CO2 helps the hospital.** Wars also change in 12 seeds. Shared random numbers would explain changes in both directions, but the number of wars involving the USA is higher with less CO2 in all 10 recorded differences, and that survives correction. **This is unexplained.** In the five seeds where occupancy differs it is higher with less CO2. That is not a finding: no effect on the hospital survives correction, and the test counts only seeds that differ. [EXP-003-WEATHER-HOSPITAL-DESIGN.md](EXP-003-WEATHER-HOSPITAL-DESIGN.md) is designed to avoid both problems.
+**P-004 still cannot say whether lower CO2 helps the hospital.** Wars also change in 12 seeds: weather shifts the random numbers that wars use, and it also lowers relations between nations directly.
+
+**Correction, 2026-12-24.** This note first said that wars involving the USA rise with less CO2 in all 10 recorded differences, that this survives correction, and that it is unexplained. The 10 values are 5 seeds counted twice, because the economy and geopolitics sectors both store the war list and the statistics pool them. With one value per seed, p is about 0.004, which fails a Bonferroni correction for any set of more than 12 tests, and more than 200 were made. The same pooling affects every GDP and war-count row in the P-003 and P-004 summaries, so the "significant" counts in the table above are not reliable. The casualties result has one value per seed and is not affected.
+
+In the five seeds where occupancy differs it is higher with less CO2. That is not a finding: no effect on the hospital survives correction, and the test counts only seeds that differ. [EXP-003-WEATHER-HOSPITAL-DESIGN.md](EXP-003-WEATHER-HOSPITAL-DESIGN.md) is designed to avoid both problems.
 
 ## Not fixed here
 

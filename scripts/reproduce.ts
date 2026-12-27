@@ -18,8 +18,10 @@
  *   (e) Sensitivity sweep regenerated IN MEMORY — noise-baseline fields exist
  *       and falsePositiveRatio is a finite number >= 0.
  *
- * P-004 (Deers-Rock sentinel counterfactual) is NOT a deterministic gate: the
- * sibling repo uses unseeded Math.random / Date.now. If the Deers-Rock dist
+ * P-004 (Deers-Rock sentinel counterfactual) is NOT a deterministic gate.
+ * Repeated runs at the Deers-Rock commit pinned in .github/workflows/ci.yml
+ * agree, but the committed P-004 files come from older code, so a rerun does not
+ * match them. If the Deers-Rock dist
  * bundle is present (default sibling checkout, e.g. ../Deers-Rock/dist/index.js
  * or C:\Users\think\Project_v2\Deers-Rock\dist\index.js), a P-004 rerun is
  * attempted and reported INFORMATIONALLY. Its outcome never affects the exit
@@ -383,7 +385,7 @@ async function gateSweep(): Promise<GateResult> {
 async function attemptP004(): Promise<void> {
   const drFound = DR_BUNDLES.some((p) => existsSync(p));
   if (!drFound) {
-    notes.push("P-004 (informational): skipped — Deers-Rock dist bundle not found (looked for ../Deers-Rock/dist/index.js and the literal checkout path). P-004 is optional and non-deterministic.");
+    notes.push("P-004 (informational): skipped — Deers-Rock dist bundle not found (looked for ../Deers-Rock/dist/index.js and the literal checkout path). P-004 is optional and not a gate.");
     return;
   }
   try {
@@ -392,10 +394,10 @@ async function attemptP004(): Promise<void> {
     const s = drExp.summary;
     notes.push(
       `P-004 (informational): reran with seeds 42..71 → ${s.metrics.length} metrics, ${s.observedSignificant} significant (${s.observedSignificantFDR} FDR, ${s.observedSignificantBonferroni} Bonferroni). ` +
-        "NOTE: Deers-Rock uses unseeded Math.random/Date.now, so this run is NOT byte-comparable to the committed artifact (212 metrics / 14 significant) and exact reproduction is NOT guaranteed.",
+        "NOTE: this rerun corresponds to the committed p004-30seeds-summary.json (30 runs, 199 metrics / 6 significant), not to p004-summary.json (3 runs, 137 metrics / 0 significant). Repeated runs at the pinned Deers-Rock build agree, but both committed files come from older code, so a difference from them is expected.",
     );
   } catch (err: unknown) {
-    notes.push(`P-004 (informational): attempted but failed to run — ${(err as Error).message ?? String(err)}. This does NOT fail reproduction (P-004 is non-deterministic).`);
+    notes.push(`P-004 (informational): attempted but failed to run — ${(err as Error).message ?? String(err)}. This does NOT fail reproduction (P-004 is not a gate).`);
   }
 }
 
