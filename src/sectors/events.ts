@@ -62,6 +62,10 @@ export interface WarCasualtiesEvent {
   warId: string;
   casualtiesDelta: number;
   total: number;
+  attackers: string[];
+  defenders: string[];
+  /** People living in all nations at war here, each nation counted once; an unknown nation counts as 0. */
+  partyPopulation: number;
 }
 
 export interface TempShiftEvent {

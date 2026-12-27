@@ -64,7 +64,7 @@ function createAllSectors(worldSeed: number): Sector[] {
   return [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, worldSeed),
   ];
@@ -125,7 +125,7 @@ function aliasingTest(): { p1PlainObject: boolean; p2ClassInstance: boolean; p3C
   const sectors = createAllSectors(SEED);
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
   const configs = buildSectorConfigs(era);
-  const world = createWorld(sectors, configs, { seed: SEED });
+  const world = createWorld(sectors, configs, { seed: SEED, randomNumbers: "shared" });
 
   const rp = createRewindPoint(world, "runtime", { label: "aliasing-test" });
 
@@ -194,7 +194,7 @@ function runCounterfactualOnce(runLabel: string) {
   const sectors = createAllSectors(SEED);
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
   const configs = buildSectorConfigs(era);
-  const world = createWorld(sectors, configs, { seed: SEED });
+  const world = createWorld(sectors, configs, { seed: SEED, randomNumbers: "shared" });
 
   // Checkpoint immediately before intervention (tick 0)
   const rp = createRewindPoint(world, "runtime", { label: `E6 checkpoint (${runLabel})` });

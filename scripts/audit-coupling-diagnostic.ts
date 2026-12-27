@@ -64,12 +64,12 @@ function buildConfigs(era: EraState, co2: number): Record<string, Record<string,
 }
 
 function sectors(): Sector[] {
-  return [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(), deersRockAdapter({ ...TARGET }, SEED)];
+  return [createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(), deersRockAdapter({ ...TARGET }, SEED)];
 }
 
 resetUniverseCounter();
 const era = loadEraState();
-const world = createWorld(sectors(), buildConfigs(era, CONTROL_CO2), { seed: SEED });
+const world = createWorld(sectors(), buildConfigs(era, CONTROL_CO2), { seed: SEED, randomNumbers: "shared" });
 
 console.log("=== CROSS-SECTOR COUPLING MICRO-DIAGNOSTIC ===");
 console.log(`seed=${SEED} horizon=${HORIZON} co2=${CONTROL_CO2} sectors=geopolitics,climate,economy,technology,dr-adapter`);

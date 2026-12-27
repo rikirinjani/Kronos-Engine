@@ -80,7 +80,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number): Sector[] {
   return [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed),
   ];
 }
@@ -137,7 +137,7 @@ function setup() {
   resetUniverseCounter();
   const sectors = createAllSectors(SEED);
   const sm = new Map(sectors.map(s => [s.id, s]));
-  const w = createWorld(sectors, cfg, { seed: SEED });
+  const w = createWorld(sectors, cfg, { seed: SEED, randomNumbers: "shared" });
   const rp = createRewindPoint(w, "preseeded", { label: "t0", tags: [] });
   return { w, rp, sm };
 }

@@ -52,7 +52,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number, includeObserver: boolean): Sector[] {
   const base: Sector[] = [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed),
   ];
   return base;
@@ -157,7 +157,7 @@ console.log(`${"─".repeat(70)}\n`);
 resetUniverseCounter();
 const sectors1 = createAllSectors(seed, false);
 const sectorMap1 = new Map(sectors1.map(s => [s.id, s]));
-const world1 = createWorld(sectors1, buildSectorConfigs(era), { seed });
+const world1 = createWorld(sectors1, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rp1 = createRewindPoint(world1, "preseeded", { label: "t0", tags: [] });
 
 const hsRef = (rp1.sectorStates[DR_SECTOR_ID] as any).hospitalState;
@@ -192,7 +192,7 @@ console.log(`${"─".repeat(70)}\n`);
 resetUniverseCounter();
 const sectorsA = createAllSectors(seed, false);
 const sectorMapA = new Map(sectorsA.map(s => [s.id, s]));
-const worldA = createWorld(sectorsA, buildSectorConfigs(era), { seed });
+const worldA = createWorld(sectorsA, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpA = createRewindPoint(worldA, "preseeded", { label: "t0", tags: [] });
 const caseA = extractResult(runBranch(rpA, sectorMapA, horizon, false));
 console.log(`Case A (fresh, no parent):       occ=${caseA.occ?.toFixed(4)} enc=${caseA.encounters} pts=${caseA.patients}`);
@@ -201,7 +201,7 @@ console.log(`Case A (fresh, no parent):       occ=${caseA.occ?.toFixed(4)} enc=$
 resetUniverseCounter();
 const sectorsB = createAllSectors(seed, false);
 const sectorMapB = new Map(sectorsB.map(s => [s.id, s]));
-const worldB = createWorld(sectorsB, buildSectorConfigs(era), { seed });
+const worldB = createWorld(sectorsB, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpB = createRewindPoint(worldB, "preseeded", { label: "t0", tags: [] });
 run(worldB, horizon);
 const caseB = extractResult(runBranch(rpB, sectorMapB, horizon, false));
@@ -211,7 +211,7 @@ console.log(`Case B (parent→reconstruct):     occ=${caseB.occ?.toFixed(4)} enc
 resetUniverseCounter();
 const sectorsB2 = createAllSectors(seed, false);
 const sectorMapB2 = new Map(sectorsB2.map(s => [s.id, s]));
-const worldB2 = createWorld(sectorsB2, buildSectorConfigs(era), { seed });
+const worldB2 = createWorld(sectorsB2, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpB2 = createRewindPoint(worldB2, "preseeded", { label: "t0", tags: [] });
 run(worldB2, horizon);
 const caseB2 = extractResult(runBranch(rpB2, sectorMapB2, horizon, true));
@@ -230,7 +230,7 @@ console.log(`${"─".repeat(70)}\n`);
 resetUniverseCounter();
 const sectorsB3 = createAllSectors(seed, false);
 const sectorMapB3 = new Map(sectorsB3.map(s => [s.id, s]));
-const worldB3 = createWorld(sectorsB3, buildSectorConfigs(era), { seed });
+const worldB3 = createWorld(sectorsB3, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpB3 = createRewindPoint(worldB3, "preseeded", { label: "t0", tags: [] });
 run(worldB3, horizon);
 const caseB3a = extractResult(runBranch(rpB3, sectorMapB3, horizon, true));

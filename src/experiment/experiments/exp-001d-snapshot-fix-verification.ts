@@ -60,7 +60,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number, includeObserver: boolean): Sector[] {
   const base: Sector[] = [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed),
   ];
   if (includeObserver) base.push(createExp001ObserverSector());
@@ -101,7 +101,7 @@ resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors = createAllSectors(seed, true);
 const sectorMap = new Map(sectors.map(s => [s.id, s]));
-let world = createWorld(sectors, buildSectorConfigs(era), { seed });
+let world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 
 for (let t = 1; t <= horizon; t++) {
   world = tick(world);
@@ -230,7 +230,7 @@ console.log("─── Check 6: Deterministic repeatability ───");
 resetUniverseCounter();
 const era2 = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors2 = createAllSectors(seed, true);
-const world2 = createWorld(sectors2, buildSectorConfigs(era2), { seed });
+const world2 = createWorld(sectors2, buildSectorConfigs(era2), { seed, randomNumbers: "shared" });
 let world2t = world2;
 for (let t = 1; t <= horizon; t++) {
   world2t = tick(world2t);

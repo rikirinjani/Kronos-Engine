@@ -1,6 +1,6 @@
 import { createEventBus } from "../sectors/event-bus.js";
 import type { Sector, SectorState, WorldEvent } from "../sectors/types.js";
-import { createRNG, restoreRNG } from "./rng.js";
+import { createRNG, openRandomNumbers } from "./rng.js";
 import type { RNGState } from "./rng.js";
 import { createUniverse } from "./universe.js";
 import type { UniverseID } from "./universe.js";
@@ -33,6 +33,12 @@ export interface WorldSnapshot {
 export interface WorldConfig {
   seed?: number;
   universe?: UniverseID;
+  /**
+   * "keyed" (default): each number depends only on seed, sector, tick, entity and purpose, so an extra draw
+   * changes no other number. "shared": one generator for the whole world. Only for reproducing experiments
+   * that were run with it.
+   */
+  randomNumbers?: "keyed" | "shared";
 }
 
 export function createWorld(
@@ -54,7 +60,7 @@ export function createWorld(
   return {
     tick: 0,
     sectors,
-    rngState: rng.save(),
+    rngState: config?.randomNumbers === "shared" ? rng.save() : { ...rng.save(), mode: "keyed" },
     universe,
   };
 }
@@ -82,14 +88,13 @@ function applyCrossSectorEvents(
 export function tick(world: WorldState): WorldState {
   const nextTick = world.tick + 1;
   const eventBus = createEventBus();
-  const rng = restoreRNG(world.rngState);
-  const ctx = { tick: nextTick, rng, eventBus };
+  const random = openRandomNumbers(world.rngState);
 
   const tickedSectors = new Map<string, SectorRecord>();
   for (const [id, record] of world.sectors) {
     const cadence = record.sector.cadence ?? 1;
     const isDue = nextTick % cadence === 0;
-    const newState = isDue ? record.sector.tick(record.state, ctx) : record.state;
+    const newState = isDue ? record.sector.tick(record.state, { tick: nextTick, rng: random.forSector(id, nextTick), eventBus }) : record.state;
     tickedSectors.set(id, { sector: record.sector, state: newState });
   }
 
@@ -99,7 +104,7 @@ export function tick(world: WorldState): WorldState {
   return {
     tick: nextTick,
     sectors: finalSectors,
-    rngState: rng.save(),
+    rngState: random.save(),
     universe: world.universe,
   };
 }
@@ -126,8 +131,6 @@ export function snapshot(world: WorldState): WorldSnapshot {
 }
 
 export function restoreSnapshot(snap: WorldSnapshot, sectorMap: Map<string, Sector>): WorldState {
-  const rng = restoreRNG(snap.rngState);
-
   const universe: UniverseID = {
     id: snap.universeId,
     rngSeed: snap.rngState.seed,

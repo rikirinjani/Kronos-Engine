@@ -1,4 +1,4 @@
-export { createRNG, restoreRNG } from "./rng.js";
+export { createRNG, restoreRNG, openRandomNumbers } from "./rng.js";
 export type { RNGState } from "./rng.js";
 export { createUniverse, branchUniverse, resetUniverseCounter } from "./universe.js";
 export type { UniverseID } from "./universe.js";

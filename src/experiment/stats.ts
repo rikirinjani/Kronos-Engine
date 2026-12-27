@@ -257,7 +257,7 @@ function round2(v: number): number {
  *    DEGENERATE_D_MAGNITUDE, e.g. float jitter around a constant producing
  *    d ~ -9e15).
  */
-function isDegenerate(values: number[], sd: number, d: number): boolean {
+export function isDegenerate(values: number[], sd: number, d: number): boolean {
   if (values.length < 2) return true;
   if (sd === 0) return true;
   if (!Number.isFinite(d) || Math.abs(d) > DEGENERATE_D_MAGNITUDE) return true;

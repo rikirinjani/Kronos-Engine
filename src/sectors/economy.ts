@@ -1,4 +1,5 @@
 import type { Sector, SectorState, WorldContext, TickHandler } from "./types.js";
+import { draw } from "./draw.js";
 import { ECONOMY_EVENTS, GEOPOLITICS_EVENTS, CLIMATE_EVENTS, TECHNOLOGY_EVENTS, publishTyped } from "./events.js";
 
 export interface EconomyNationState {
@@ -20,11 +21,61 @@ export interface EconomyState extends SectorState {
   marketIndex: number;
 }
 
+/**
+ * GDP share a nation at war loses per tick for each unit of (casualties / population of the nations at war).
+ * 3 is a modelling choice made for casualtyMultiplier 2500, not a measured value.
+ * See docs/proposals/WAR-GDP-LOSS-FIX-PROPOSAL.md.
+ */
+export const WAR_GDP_LOSS_PER_CASUALTY_SHARE = 3;
+
+/** Largest GDP share that one war can take from a nation in one tick. */
+export const WAR_GDP_LOSS_MAX = 0.15;
+
+export interface EconomySectorOptions {
+  /**
+   * "per-head" (default): only the nations at war lose GDP, by casualties per head.
+   * "legacy": every nation in the world loses the same GDP share, by the absolute number of
+   * casualties. Only for reproducing experiments that were run with it.
+   * Kept out of EconomyState on purpose: a new state field would add a metric to every run diff.
+   */
+  warLoss?: "per-head" | "legacy";
+}
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
 
-export function createEconomySector(): Sector {
+/** The old rule. It changes the nation objects in place; saved experiments depend on this exact behaviour. */
+function legacyWarLoss(s: EconomyState, casualtiesDelta: number): EconomyState {
+  const drain = casualtiesDelta * 100_000_000;
+  let newNations = { ...s.nations };
+
+  for (const n of Object.values(newNations)) {
+    const warDrain = drain * (n.gdp / 1e13);
+    n.gdp = Math.max(1e9, n.gdp - warDrain);
+  }
+
+  return { ...s, nations: newNations };
+}
+
+function perHeadWarLoss(s: EconomyState, data: Record<string, unknown>): EconomyState {
+  const partyPopulation = data.partyPopulation as number | undefined;
+  if (!partyPopulation) return s;
+  const share = Math.min(WAR_GDP_LOSS_MAX, (WAR_GDP_LOSS_PER_CASUALTY_SHARE * (data.casualtiesDelta as number)) / partyPopulation);
+  const parties = new Set([...((data.attackers as string[] | undefined) ?? []), ...((data.defenders as string[] | undefined) ?? [])]);
+  const nations = { ...s.nations };
+
+  for (const id of parties) {
+    const n = nations[id];
+    if (!n) continue;
+    nations[id] = { ...n, gdp: Math.max(1e9, n.gdp - n.gdp * share) };
+  }
+
+  return { ...s, nations };
+}
+
+export function createEconomySector(options: EconomySectorOptions = {}): Sector {
+  const warLoss = options.warLoss ?? "per-head";
   const events = [ECONOMY_EVENTS.GDP_SHIFT, ECONOMY_EVENTS.INFLATION_CHANGE, ECONOMY_EVENTS.TRADE_SHIFT];
 
   const handlers: TickHandler[] = [
@@ -68,16 +119,7 @@ export function createEconomySector(): Sector {
       eventType: GEOPOLITICS_EVENTS.WAR_CASUALTIES,
       handle(event, state) {
         const s = state as EconomyState;
-        const casualtiesDelta = event.data.casualtiesDelta as number;
-        const drain = casualtiesDelta * 100_000_000;
-        let newNations = { ...s.nations };
-
-        for (const n of Object.values(newNations)) {
-          const warDrain = drain * (n.gdp / 1e13);
-          n.gdp = Math.max(1e9, n.gdp - warDrain);
-        }
-
-        return { ...s, nations: newNations };
+        return warLoss === "legacy" ? legacyWarLoss(s, event.data.casualtiesDelta as number) : perHeadWarLoss(s, event.data);
       },
     },
     {
@@ -156,14 +198,14 @@ export function createEconomySector(): Sector {
       s.tickCount += 1;
 
       for (const [id, n] of Object.entries(s.nations)) {
-        const growthNoise = (rng.next() - 0.5) * 2;
+        const growthNoise = (draw(rng, id, "growth") - 0.5) * 2;
         const effectiveGrowth = n.gdpGrowthRate + growthNoise;
         const gdpGrowth = n.gdp * (effectiveGrowth / 100);
         const newGdp = Math.max(1e9, n.gdp + gdpGrowth);
-        const inflDrift = (rng.next() - 0.5) * 0.8;
+        const inflDrift = (draw(rng, id, "inflation") - 0.5) * 0.8;
         const meanReversion = (2.0 - n.inflationRate) * 0.1;
         const newInflation = clamp(n.inflationRate + inflDrift + meanReversion, -2, 20);
-        const tradeNoise = (rng.next() - 0.5) * 4;
+        const tradeNoise = (draw(rng, id, "trade") - 0.5) * 4;
         const newTrade = clamp(n.tradeVolume + tradeNoise, 0, 100);
 
         if (Math.abs(newGdp - n.gdp) > n.gdp * 0.005) {
@@ -178,17 +220,17 @@ export function createEconomySector(): Sector {
 
         s.nations[id] = {
           gdp: newGdp,
-          gdpGrowthRate: n.gdpGrowthRate + (rng.next() - 0.5) * 0.3,
+          gdpGrowthRate: n.gdpGrowthRate + (draw(rng, id, "growth-rate") - 0.5) * 0.3,
           inflationRate: newInflation,
           tradeVolume: newTrade,
-          unemploymentRate: clamp(n.unemploymentRate + (rng.next() - 0.5) * 0.5, 2, 15),
+          unemploymentRate: clamp(n.unemploymentRate + (draw(rng, id, "unemployment") - 0.5) * 0.5, 2, 15),
           wars: [...n.wars],
         };
       }
 
-      s.globalTradeVolume = Math.max(50, s.globalTradeVolume + (rng.next() - 0.5) * 5);
-      s.globalInflation = clamp(s.globalInflation + (rng.next() - 0.5) * 0.5, 0, 15);
-      s.marketIndex = Math.max(30, s.marketIndex + (rng.next() - 0.5) * 8);
+      s.globalTradeVolume = Math.max(50, s.globalTradeVolume + (draw(rng, "global", "trade") - 0.5) * 5);
+      s.globalInflation = clamp(s.globalInflation + (draw(rng, "global", "inflation") - 0.5) * 0.5, 0, 15);
+      s.marketIndex = Math.max(30, s.marketIndex + (draw(rng, "global", "market") - 0.5) * 8);
 
       return s;
     },

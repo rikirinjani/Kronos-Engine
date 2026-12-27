@@ -80,7 +80,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number, includeObserver: boolean): Sector[] {
   const base: Sector[] = [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed),
   ];
   if (includeObserver) base.push(createExp001ObserverSector());
@@ -169,7 +169,7 @@ resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectorsA = createAllSectors(seed, false);
 const sectorMapA = new Map(sectorsA.map(s => [s.id, s]));
-const worldA = createWorld(sectorsA, buildSectorConfigs(era), { seed });
+const worldA = createWorld(sectorsA, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpA = createRewindPoint(worldA, "preseeded", { label: "t0", tags: [] });
 const caseA = runBranch(seed, horizon, rpA, sectorMapA);
 const fpA = drStateFingerprint(caseA);
@@ -180,7 +180,7 @@ console.log(`  ${JSON.stringify(fpA)}`);
 resetUniverseCounter();
 const sectorsB = createAllSectors(seed, false);
 const sectorMapB = new Map(sectorsB.map(s => [s.id, s]));
-const worldB = createWorld(sectorsB, buildSectorConfigs(era), { seed });
+const worldB = createWorld(sectorsB, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpB = createRewindPoint(worldB, "preseeded", { label: "t0", tags: [] });
 run(worldB, horizon);
 const caseB = runBranch(seed, horizon, rpB, sectorMapB);
@@ -304,7 +304,7 @@ function resetAgentAndReferralToFresh(drWorld: any) {
 resetUniverseCounter();
 const sectorsC1 = createAllSectors(seed, false);
 const sectorMapC1 = new Map(sectorsC1.map(s => [s.id, s]));
-const worldC1 = createWorld(sectorsC1, buildSectorConfigs(era), { seed });
+const worldC1 = createWorld(sectorsC1, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpC1 = createRewindPoint(worldC1, "preseeded", { label: "t0", tags: [] });
 run(worldC1, horizon);
 // Get parent DR state, reset agent state, then run fresh branch
@@ -318,7 +318,7 @@ console.log(`Candidate 1 (reset agent state):     occ=${rC1.occ?.toFixed(3)} enc
 resetUniverseCounter();
 const sectorsC2 = createAllSectors(seed, false);
 const sectorMapC2 = new Map(sectorsC2.map(s => [s.id, s]));
-const worldC2 = createWorld(sectorsC2, buildSectorConfigs(era), { seed });
+const worldC2 = createWorld(sectorsC2, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpC2 = createRewindPoint(worldC2, "preseeded", { label: "t0", tags: [] });
 run(worldC2, horizon);
 const parentDrC2: any = worldC2.sectors.get(DR_SECTOR_ID)?.state;
@@ -331,7 +331,7 @@ console.log(`Candidate 2 (reset referral state):  occ=${rC2.occ?.toFixed(3)} enc
 resetUniverseCounter();
 const sectorsC3 = createAllSectors(seed, false);
 const sectorMapC3 = new Map(sectorsC3.map(s => [s.id, s]));
-const worldC3 = createWorld(sectorsC3, buildSectorConfigs(era), { seed });
+const worldC3 = createWorld(sectorsC3, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpC3 = createRewindPoint(worldC3, "preseeded", { label: "t0", tags: [] });
 run(worldC3, horizon);
 const parentDrC3: any = worldC3.sectors.get(DR_SECTOR_ID)?.state;
@@ -344,7 +344,7 @@ console.log(`Candidate 3 (reset agent+referral):  occ=${rC3.occ?.toFixed(3)} enc
 resetUniverseCounter();
 const sectorsC4 = createAllSectors(seed, false);
 const sectorMapC4 = new Map(sectorsC4.map(s => [s.id, s]));
-const worldC4 = createWorld(sectorsC4, buildSectorConfigs(era), { seed });
+const worldC4 = createWorld(sectorsC4, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpC4 = createRewindPoint(worldC4, "preseeded", { label: "t0", tags: [] });
 run(worldC4, horizon);
 const parentDrC4: any = worldC4.sectors.get(DR_SECTOR_ID)?.state;
@@ -358,7 +358,7 @@ console.log(`Candidate 4 (reset _rngSeed):        occ=${rC4.occ?.toFixed(3)} enc
 resetUniverseCounter();
 const sectorsC5 = createAllSectors(seed, false);
 const sectorMapC5 = new Map(sectorsC5.map(s => [s.id, s]));
-const worldC5 = createWorld(sectorsC5, buildSectorConfigs(era), { seed });
+const worldC5 = createWorld(sectorsC5, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 const rpC5 = createRewindPoint(worldC5, "preseeded", { label: "t0", tags: [] });
 run(worldC5, horizon);
 const parentDrC5: any = worldC5.sectors.get(DR_SECTOR_ID)?.state;

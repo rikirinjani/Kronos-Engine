@@ -156,13 +156,13 @@ export function runSingleSeed(seed: number): { results: HospitalResult[]; region
   const sectors: Sector[] = [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     ...createSentinels(allSentinels, seed),
   ];
 
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
-  const world = createWorld(sectors, configs, { seed });
+  const world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(world, "preseeded", { label: "COVID-19 Baseline (2020)", tags: ["covid19", "heatmap"] });
 
   const parentAfter20 = run(world, 20);

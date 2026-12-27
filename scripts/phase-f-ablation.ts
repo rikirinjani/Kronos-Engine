@@ -88,7 +88,7 @@ const tickSink = { rdAdjustment: 0 };
 function buildSectors(abl: typeof ABLATIONS[AblationId], seed: number): Sector[] {
   const geo = createGeopoliticsSector();
   const climate = createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD });
-  const economy = createEconomySector();
+  const economy = createEconomySector({ warLoss: "legacy" });
   const technology = createTechnologySector();
   const dr = deersRockAdapter({ ...TARGET }, seed);
 
@@ -130,7 +130,7 @@ function runOne(seed: number, ablId: AblationId): TickRow[] {
   const abl = ABLATIONS[ablId];
   resetUniverseCounter();
   const era = loadEraState();
-  const world = createWorld(buildSectors(abl, seed), buildConfigs(era, 280), { seed });
+  const world = createWorld(buildSectors(abl, seed), buildConfigs(era, 280), { seed, randomNumbers: "shared" });
   const rows: TickRow[] = [];
   let prevGdpTotal = NaN;
   let prevWeatherCount = 0;

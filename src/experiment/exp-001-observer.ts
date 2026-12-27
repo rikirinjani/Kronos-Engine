@@ -8,8 +8,9 @@ import type { Sector, SectorState, TickHandler, WorldContext } from "../sectors/
  * returns the state unchanged and all recording happens through TickHandlers,
  * mirroring the health-surveillance observer pattern.
  *
- * The observer is appended LAST in the experiment's sector list so that the RNG
- * draw sequence for the pre-existing sectors is unchanged.
+ * The observer is appended LAST in the experiment's sector list. With shared random numbers that does NOT
+ * keep the other sectors' numbers: createWorld takes one draw for each sector's init, so one more sector
+ * shifts every later draw by one. With keyed random numbers (the default) nothing shifts.
  */
 export interface Exp001ObserverState extends SectorState {
   _sectorId: "exp-001-observer";

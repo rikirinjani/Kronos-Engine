@@ -1,4 +1,5 @@
-import type { Sector, SectorState, WorldContext, TickHandler } from "./types.js";
+import type { Sector, SectorState, WorldContext, TickHandler, RNG } from "./types.js";
+import { draw } from "./draw.js";
 import { TECHNOLOGY_EVENTS, ECONOMY_EVENTS, publishTyped } from "./events.js";
 
 export interface TechNationState {
@@ -37,8 +38,8 @@ const INNOVATION_NAMES = [
   "vertical farming yield record",
 ];
 
-function pickInnovation(rng: { next(): number }): string {
-  return INNOVATION_NAMES[Math.floor(rng.next() * INNOVATION_NAMES.length)]!;
+function pickInnovation(rng: RNG, nationId: string): string {
+  return INNOVATION_NAMES[Math.floor(draw(rng, nationId, "innovation-name") * INNOVATION_NAMES.length)]!;
 }
 
 export function createTechnologySector(): Sector {
@@ -111,7 +112,7 @@ export function createTechnologySector(): Sector {
       s.tickCount += 1;
 
       for (const [id, n] of Object.entries(s.nations)) {
-        const rdEfficiency = 1 + rng.next() * 0.5;
+        const rdEfficiency = 1 + draw(rng, id, "efficiency") * 0.5;
         const baseOutput = n.rdSpending * n.technologyLevel * rdEfficiency * 10;
         const newResearch = n.researchOutput + baseOutput / 1e12;
         const rdBump = newResearch * 0.001;
@@ -120,16 +121,16 @@ export function createTechnologySector(): Sector {
         const patents = n.patents + patentGain;
         let innovationCount = n.innovationCount;
 
-        if (rng.next() < techLevel * 0.003) {
+        if (draw(rng, id, "innovation") < techLevel * 0.003) {
           innovationCount += 1;
-          const innovation = pickInnovation(rng);
+          const innovation = pickInnovation(rng, id);
           innovations.push(`${id}: ${innovation}`);
           publishTyped(eventBus, { type: TECHNOLOGY_EVENTS.INNOVATION, source: "technology", data: { nationId: id, innovation, techLevel, year: s.year }, tick });
         }
 
         s.nations[id] = {
           technologyLevel: techLevel,
-          rdSpending: clamp(n.rdSpending + (rng.next() - 0.5) * 0.002, 0.001, 0.1),
+          rdSpending: clamp(n.rdSpending + (draw(rng, id, "rd-spending") - 0.5) * 0.002, 0.001, 0.1),
           researchOutput: newResearch * 0.9,
           innovationCount,
           patents,
@@ -142,7 +143,7 @@ export function createTechnologySector(): Sector {
         const leader = s.nations[techLeaderId]!;
         const gap = leader.technologyLevel - n.technologyLevel;
         if (gap > 0) {
-          const diffusionRate = 0.02 + rng.next() * 0.03;
+          const diffusionRate = 0.02 + draw(rng, id, "diffusion") * 0.03;
           const catchup = gap * diffusionRate;
           if (catchup >= 0.1) {
             n.technologyLevel = clamp(n.technologyLevel + catchup, 0, 100);

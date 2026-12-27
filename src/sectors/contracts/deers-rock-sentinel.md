@@ -31,6 +31,6 @@
 5. Each sentinel has unique seed (djb2 hash of string ID)
 6. Sentinel output tagged with hospitalId for origin tracking
 
-## RNG Position
+## Random Numbers
 - N/A — sentinel uses Deers Rock's internal RNG, derived from `getHospitalSeed(worldSeed, hash(id))`
-- Deers Rock RNG is independent of World Engine RNG
+- Deers Rock RNG is independent of World Engine RNG, in keyed and in shared mode

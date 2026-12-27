@@ -31,6 +31,11 @@
 4. seaLevelRise monotonic
 5. Formula: ΔT = 3 × log2(C / 280)
 
-## RNG Position
-- ~5 calls per tick: emissions noise, sea level, event chance check, weather type, severity
-- **Order:** noise → sea level → event chance → type → severity
+## Random Numbers
+Every number is keyed by world seed, sector, tick, entity and purpose (`draw` in `src/sectors/draw.ts`), so its value does not depend on other draws. One key may be used once per tick.
+With `randomNumbers: "shared"` (saved experiments) and in sector tests the labels are ignored and the numbers come in the order below.
+
+| Entity | Purpose, in order | When |
+|--------|-------------------|------|
+| global | emissions, sea-level, storm | every tick |
+| global | storm-type, storm-severity | only if a storm happens |

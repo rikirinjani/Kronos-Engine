@@ -1,4 +1,5 @@
 import type { Sector, SectorState, WorldContext, TickHandler, RNG } from "./types.js";
+import { draw } from "./draw.js";
 import { GEOPOLITICS_EVENTS, ECONOMY_EVENTS, CLIMATE_EVENTS, publishTyped } from "./events.js";
 
 export type Government = "democracy" | "autocracy" | "monarchy" | "theocracy" | "transitional";
@@ -188,7 +189,7 @@ export function createGeopoliticsSector(): Sector {
       for (const nation of Object.values(s.nations)) {
         for (const otherId of Object.keys(nation.relations)) {
           if (!s.nations[otherId]) continue;
-          const drift = (rng.next() - 0.5) * 2 * RELATION_DRIFT;
+          const drift = (draw(rng, `${nation.id}>${otherId}`, "relation") - 0.5) * 2 * RELATION_DRIFT;
           const oldVal = nation.relations[otherId]!;
           const newVal = clamp(oldVal + drift, -100, 100);
           nation.relations[otherId] = newVal;
@@ -206,18 +207,20 @@ export function createGeopoliticsSector(): Sector {
 
       for (const war of Object.values(s.wars)) {
         if (war.status !== "active") continue;
-        const baseDelta = Math.floor(rng.next() * 500) + 50;
+        const baseDelta = Math.floor(draw(rng, `war:${war.id}`, "casualties") * 500) + 50;
         const casualtiesDelta = Math.floor(baseDelta * s.casualtyMultiplier);
         war.casualties += casualtiesDelta;
+        const { attackers, defenders } = war.parties;
+        const partyPopulation = [...new Set([...attackers, ...defenders])].reduce((sum, id) => sum + (s.nations[id]?.population ?? 0), 0);
 
         publishTyped(eventBus, {
           type: GEOPOLITICS_EVENTS.WAR_CASUALTIES,
           source: "geopolitics",
-          data: { warId: war.id, casualtiesDelta, total: war.casualties },
+          data: { warId: war.id, casualtiesDelta, total: war.casualties, attackers: [...attackers], defenders: [...defenders], partyPopulation },
           tick,
         });
 
-        if (rng.next() < 0.05) {
+        if (draw(rng, `war:${war.id}`, "war-end") < 0.05) {
           war.status = "ended";
           publishTyped(eventBus, {
             type: GEOPOLITICS_EVENTS.WAR_END,
@@ -230,15 +233,16 @@ export function createGeopoliticsSector(): Sector {
 
       for (const nation of Object.values(s.nations)) {
         const hasLowRelation = Object.values(nation.relations).some((v) => v < RELATION_THRESHOLD);
-        if (hasLowRelation && rng.next() < 0.02) {
+        if (hasLowRelation && draw(rng, nation.id, "war-start") < 0.02) {
           const enemies = Object.entries(nation.relations)
             .filter(([, v]) => v < RELATION_THRESHOLD)
             .map(([id]) => id);
-          const targetId = enemies[Math.floor(rng.next() * enemies.length)]!;
+          const targetId = enemies[Math.floor(draw(rng, nation.id, "war-target") * enemies.length)]!;
           const target = s.nations[targetId];
           if (!target) continue;
 
-          const warId = generateWarId(rng);
+          // Keyed numbers: the id says who fights whom, so one id never means two different wars in two runs.
+          const warId = rng.keyed ? `W-${s.year}-${nation.id}-${target.id}` : generateWarId(rng);
           s.wars[warId] = {
             id: warId,
             name: `${nation.name}-${target.name} Conflict`,

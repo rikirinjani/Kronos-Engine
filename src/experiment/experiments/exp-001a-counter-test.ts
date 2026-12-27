@@ -66,11 +66,11 @@ function buildAndFork(resetCounters: boolean) {
   resetUniverseCounter();
   const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
   const sectors: Sector[] = [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed),
   ];
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
-  const world = createWorld(sectors, buildSectorConfigs(era), { seed });
+  const world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
   run(world, horizon); // parent mutates module-global counters

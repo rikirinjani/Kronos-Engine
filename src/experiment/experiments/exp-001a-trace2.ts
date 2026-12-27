@@ -38,10 +38,10 @@ const inter = args.includes("--intervene");
 resetUniverseCounter();
 const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors: Sector[] = [
-  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+  createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
   deersRockAdapter({ ...SENTINEL }, seed), createExp001ObserverSector(),
 ];
-let world = createWorld(sectors, buildSectorConfigs(era), { seed });
+let world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
 
 // optional intervention applied at tick 0 (mirrors exp-001 forkBranch)
 if (inter) {

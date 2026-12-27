@@ -62,7 +62,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number): Sector[] {
   return [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed), createExp001ObserverSector(),
   ];
 }
@@ -92,7 +92,7 @@ const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
 const sectors = createAllSectors(seed);
 const sectorMap = new Map(sectors.map(s => [s.id, s]));
 const configs = buildSectorConfigs(era);
-let world = createWorld(sectors, configs, { seed });
+let world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
 const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
 // ── Stage 1: Initial state (tick 0) ──────────────────────────────

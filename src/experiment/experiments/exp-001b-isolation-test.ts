@@ -89,7 +89,7 @@ function buildSectorConfigs(era: any) {
 
 function createAllSectors(seed: number, includeObserver: boolean): Sector[] {
   const base: Sector[] = [
-    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector(), createTechnologySector(),
+    createGeopoliticsSector(), createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }), createEconomySector({ warLoss: "legacy" }), createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, seed),
   ];
   if (includeObserver) base.push(createExp001ObserverSector());
@@ -145,7 +145,7 @@ function case1IndependentBaseline(seed: number, horizon: number): CaseResult {
   const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
   const sectors = createAllSectors(seed, true);
   const sectorMap = new Map(sectors.map(s => [s.id, s]));
-  const world = createWorld(sectors, buildSectorConfigs(era), { seed });
+  const world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
   // Branch directly (no parent run)
@@ -192,7 +192,7 @@ function case2ParentThenBranch(seed: number, horizon: number): CaseResult {
   const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
   const sectors = createAllSectors(seed, true);
   const sectorMap = new Map(sectors.map(s => [s.id, s]));
-  const world = createWorld(sectors, buildSectorConfigs(era), { seed });
+  const world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
   // Run parent
@@ -242,7 +242,7 @@ function case3ParentCounterReset(seed: number, horizon: number): CaseResult {
   const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
   const sectors = createAllSectors(seed, true);
   const sectorMap = new Map(sectors.map(s => [s.id, s]));
-  const world = createWorld(sectors, buildSectorConfigs(era), { seed });
+  const world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
   // Run parent
@@ -295,7 +295,7 @@ function case4ParentFullReinit(seed: number, horizon: number): CaseResult {
   const era = loadEraState("era-contemporary.json", "RP-CONTEMP-002");
   const sectors = createAllSectors(seed, true);
   const sectorMap = new Map(sectors.map(s => [s.id, s]));
-  const world = createWorld(sectors, buildSectorConfigs(era), { seed });
+  const world = createWorld(sectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const rp = createRewindPoint(world, "preseeded", { label: "t0", tags: [] });
 
   // Run parent
@@ -308,7 +308,7 @@ function case4ParentFullReinit(seed: number, horizon: number): CaseResult {
   // Create a completely fresh world (equivalent to what createWorld does)
   const freshSectors = createAllSectors(seed, true);
   const freshSectorMap = new Map(freshSectors.map(s => [s.id, s]));
-  const freshWorld = createWorld(freshSectors, buildSectorConfigs(era), { seed });
+  const freshWorld = createWorld(freshSectors, buildSectorConfigs(era), { seed, randomNumbers: "shared" });
   const freshRp = createRewindPoint(freshWorld, "preseeded", { label: "t0", tags: [] });
 
   // Branch from the fresh rewind point

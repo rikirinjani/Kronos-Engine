@@ -15,7 +15,7 @@
 | Event | Condition | Data |
 |-------|-----------|------|
 | geopolitics.relation_shift | \|newVal - oldVal\| >= 1 | nationId, otherId, oldVal, newVal |
-| geopolitics.war_casualties | Per active war per tick | warId, casualtiesDelta, total |
+| geopolitics.war_casualties | Per active war per tick | warId, casualtiesDelta, total, attackers, defenders, partyPopulation (each nation once, unknown nation = 0) |
 | geopolitics.war_end | 5% chance per active war per tick | warId, name, totalCasualties |
 | geopolitics.war_start | Relations < -60 + 2% chance | warId, name, attackers, defenders, year |
 
@@ -31,6 +31,15 @@
 4. year increments by 1 per tick
 5. war.status goes active → ended (never reversed)
 
-## RNG Position
-- 8 calls per tick (avg): relation drift loop (1 per relation per nation), war casualties (1 per active war), war end check (1 per active war), new war check (per low-relation nation)
-- **Order:** 1st call → drift, ... → casualty roll, → end check, → war start
+## Random Numbers
+Every number is keyed by world seed, sector, tick, entity and purpose (`draw` in `src/sectors/draw.ts`), so its value does not depend on other draws. One key may be used once per tick.
+With `randomNumbers: "shared"` (saved experiments) and in sector tests the labels are ignored and the numbers come in the order below.
+
+| Entity | Purpose, in order | When |
+|--------|-------------------|------|
+| pair `A>B` | relation | every tick, per relation of A |
+| war `war:<id>` | casualties, war-end | per active war |
+| nation | war-start | only with a relation below -60 |
+| nation | war-target | only if a war starts |
+
+A new war's id is `W-<year>-<attacker>-<defender>`. In shared mode and in sector tests it is `W-` plus a random number, which takes one more draw after war-target.

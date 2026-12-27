@@ -1,4 +1,5 @@
 import type { Sector, SectorState, WorldContext, TickHandler } from "./types.js";
+import { draw } from "./draw.js";
 import { ENERGY_EVENTS, GEOPOLITICS_EVENTS, CLIMATE_EVENTS, ECONOMY_EVENTS, TECHNOLOGY_EVENTS, publishTyped } from "./events.js";
 
 export interface EnergyNationState {
@@ -166,15 +167,15 @@ export function createEnergySector(): Sector {
       year += 1;
 
       for (const [id, n] of Object.entries(s.nations)) {
-        const priceNoise = (rng.next() - 0.5) * 6;
+        const priceNoise = (draw(rng, id, "price") - 0.5) * 6;
         let newPrice = n.energyPrice + priceNoise;
         newPrice = clamp(newPrice, 30, 300);
 
-        const demandGrowth = (rng.next() - 0.5) * 2 + 1;
+        const demandGrowth = (draw(rng, id, "demand") - 0.5) * 2 + 1;
         let newConsumption = n.totalConsumption * (1 + demandGrowth / 100);
         newConsumption = Math.max(10, newConsumption);
 
-        const renewableDrift = (rng.next() - 0.5) * 0.5;
+        const renewableDrift = (draw(rng, id, "renewable") - 0.5) * 0.5;
         let newMix = { ...n.energyMix };
         newMix.renewable = clamp(newMix.renewable + renewableDrift + 0.2, 0, 100);
         newMix.coal = clamp(newMix.coal - renewableDrift * 0.5, 0, 100);
@@ -186,7 +187,7 @@ export function createEnergySector(): Sector {
           }
         }
 
-        const newSecurity = clamp(n.energySecurity + (rng.next() - 0.5) * 2, 0, 100);
+        const newSecurity = clamp(n.energySecurity + (draw(rng, id, "security") - 0.5) * 2, 0, 100);
         const newCo2 = n.co2Intensity * (1 - (newMix.renewable - (n.energyMix.renewable ?? 0)) * 0.005);
 
         if (Math.abs(newPrice - n.energyPrice) > n.energyPrice * 0.03) {
@@ -217,9 +218,9 @@ export function createEnergySector(): Sector {
         };
       }
 
-      const priceNoise = (rng.next() - 0.5) * 4;
+      const priceNoise = (draw(rng, "global", "price") - 0.5) * 4;
       globalPrice = clamp(globalPrice + priceNoise, 40, 250);
-      globalRenew = clamp(globalRenew + (rng.next() - 0.5) * 1 + 0.3, 5, 100);
+      globalRenew = clamp(globalRenew + (draw(rng, "global", "renewable") - 0.5) * 1 + 0.3, 5, 100);
 
       return {
         ...s,

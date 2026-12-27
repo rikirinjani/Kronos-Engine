@@ -81,7 +81,7 @@ function createAllSectors(worldSeed: number): Sector[] {
   return [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     deersRockAdapter({ ...TARGET }, worldSeed),
   ];
@@ -195,7 +195,7 @@ function runArm(seed: number, co2: number): ArmResult {
   const era = loadEraState();
   const sectors = createAllSectors(seed);
   const configs = buildSectorConfigs(era, co2);
-  const world = createWorld(sectors, configs, { seed });
+  const world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
 
   // --- Adapter event wrapper: capture DR queue.schedule calls ---
   const adapterEvents: AdapterEventRecord[] = [];

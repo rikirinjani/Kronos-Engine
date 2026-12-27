@@ -1,4 +1,5 @@
-import type { Sector, SectorState, WorldContext, TickHandler } from "./types.js";
+import type { Sector, SectorState, WorldContext, TickHandler, RNG } from "./types.js";
+import { draw } from "./draw.js";
 import { CLIMATE_EVENTS, ECONOMY_EVENTS, GEOPOLITICS_EVENTS, publishTyped } from "./events.js";
 
 export type ExtremeWeatherType = "heatwave" | "flood" | "drought" | "hurricane" | "wildfire";
@@ -57,8 +58,8 @@ function calcTemperatureAnomaly(co2: number): number {
 
 const EVENT_TYPES: ExtremeWeatherType[] = ["heatwave", "flood", "drought", "hurricane", "wildfire"];
 
-function pickWeatherType(rng: { next(): number }): ExtremeWeatherType {
-  return EVENT_TYPES[Math.floor(rng.next() * EVENT_TYPES.length)]!;
+function pickWeatherType(rng: RNG): ExtremeWeatherType {
+  return EVENT_TYPES[Math.floor(draw(rng, "global", "storm-type") * EVENT_TYPES.length)]!;
 }
 
 function extractRegion(nationId: string): string {
@@ -139,9 +140,9 @@ export function createClimateSector(options: ClimateSectorOptions = {}): Sector 
       s.year += 1;
       s.tickCount += 1;
       s.co2Concentration += emissionsToConcentration(s.annualEmissions);
-      s.annualEmissions = Math.max(0, s.annualEmissions + (rng.next() - 0.5) * s.annualEmissionsNoise);
+      s.annualEmissions = Math.max(0, s.annualEmissions + (draw(rng, "global", "emissions") - 0.5) * s.annualEmissionsNoise);
       s.temperatureAnomaly = calcTemperatureAnomaly(s.co2Concentration);
-      s.seaLevelRise += 0.5 + rng.next() * 3.5;
+      s.seaLevelRise += 0.5 + draw(rng, "global", "sea-level") * 3.5;
 
       if (Math.abs(s.temperatureAnomaly - oldTemp) >= 0.01) {
         publishTyped(eventBus, {
@@ -165,9 +166,9 @@ export function createClimateSector(options: ClimateSectorOptions = {}): Sector 
       const eventChance = Math.max(0.05, Math.min(0.5, baseEventChance));
       const newEvents: ExtremeWeatherEvent[] = [];
 
-      if (rng.next() < eventChance) {
+      if (draw(rng, "global", "storm") < eventChance) {
         const weatherType = pickWeatherType(rng);
-        const severity = Math.round((1 + rng.next() * 4 + s.temperatureAnomaly * 0.5) * 10) / 10;
+        const severity = Math.round((1 + draw(rng, "global", "storm-severity") * 4 + s.temperatureAnomaly * 0.5) * 10) / 10;
         const region = extractRegion("global");
 
         newEvents.push({

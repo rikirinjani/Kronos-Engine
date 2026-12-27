@@ -115,7 +115,7 @@ function createAllSectors(worldSeed: number): Sector[] {
   return [
     createGeopoliticsSector(),
     createClimateSector({ emissionsGtPerUsd: LEGACY_EMISSIONS_PER_USD }),
-    createEconomySector(),
+    createEconomySector({ warLoss: "legacy" }),
     createTechnologySector(),
     deersRockAdapter({ ...SENTINEL }, worldSeed),
   ];
@@ -324,7 +324,7 @@ export function runSingleSeed(seed: number, horizon = 20): GuardedExperimentRun 
   const sectors = createAllSectors(seed);
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
   const configs = buildSectorConfigs(era);
-  const world = createWorld(sectors, configs, { seed });
+  const world = createWorld(sectors, configs, { seed, randomNumbers: "shared" });
 
   const rp = createRewindPoint(world, "preseeded", {
     label: "COVID-19 Baseline (2020)",

@@ -21,7 +21,7 @@
 | Event | Origin | Effect |
 |-------|--------|--------|
 | geopolitics.war_start | geopolitics | Attacker: gdp+3%, defender: gdp-15%, growth/trade effects |
-| geopolitics.war_casualties | geopolitics | GDP drain proportional to casualties × GDP |
+| geopolitics.war_casualties | geopolitics | Only attackers and defenders: GDP × (1 - min(0.15, 3 × casualtiesDelta / partyPopulation)); no loss if partyPopulation is missing or 0. With `warLoss: "legacy"` (saved experiments): every nation loses GDP × casualtiesDelta × 1e-5, floor 1e9 |
 | climate.extreme_weather | climate | All nations GDP × (1 - severity × 0.02) |
 
 ## Invariants
@@ -32,7 +32,11 @@
 5. marketIndex >= 30
 6. globalTradeVolume >= 50
 
-## RNG Position
-- ~5 per nation per tick (varies): growth noise, inflation drift, mean reversion, trade noise, growth rate drift
-- Plus 3 global: trade noise, inflation drift, market noise
-- **Order:** per-nation loop → global aggregates
+## Random Numbers
+Every number is keyed by world seed, sector, tick, entity and purpose (`draw` in `src/sectors/draw.ts`), so its value does not depend on other draws. One key may be used once per tick.
+With `randomNumbers: "shared"` (saved experiments) and in sector tests the labels are ignored and the numbers come in the order below.
+
+| Entity | Purpose, in order | When |
+|--------|-------------------|------|
+| nation | growth, inflation, trade, growth-rate, unemployment | every tick of the sector |
+| global | trade, inflation, market | after all nations |
